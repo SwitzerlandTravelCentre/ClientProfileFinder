@@ -1,0 +1,30 @@
+# Customization
+
+| Change                                                                    | Exact file                                                |
+| ------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Colours, fonts, radii, spacing, focus and shadow tokens                   | src/styles/tokens.css                                     |
+| Buttons, inputs, cards, sliders                                           | src/styles/theme.css                                      |
+| Responsive layout and shared utility styles                               | src/styles/globals.css                                    |
+| Landing/workspace copy, contact invitation and privacy hint               | src/config/content.ts                                     |
+| Slider labels, order, featured/enabled flags and interpretation templates | src/features/preference-finder/config/sliders.ts          |
+| Strongest-three interpretation algorithm                                  | src/features/preference-finder/services/description.ts    |
+| Shared slider interaction                                                 | src/features/preference-finder/components/Sliders.tsx     |
+| Workspace layout                                                          | src/app/agent/clients/page.tsx                            |
+| Profile editor                                                            | src/features/client-profiles/components/ProfileEditor.tsx |
+| Request form options                                                      | src/features/requests/config/options.ts                   |
+| Request validation contracts                                              | src/lib/validation/index.ts                               |
+| Agent-facing status labels/explanations                                   | src/domain/statuses.ts                                    |
+| Status/database enum constraints                                          | supabase/migrations/202612010001_core.sql                 |
+| Email wording                                                             | src/lib/email/templates.ts                                |
+| Auth email template                                                       | supabase/templates/otp.html                               |
+| Sales lists/details/actions                                               | src/app/sales and src/features/sales                      |
+| Local-only adapters and security conditions                               | src/lib/security/requests.ts                              |
+| Anonymous funnel adapter                                                  | src/lib/analytics/index.ts                                |
+
+A label/order change should require only configuration plus a focused test. Adding an actual dimension requires updating the database's valid_answers contract and versioning; do not change historical meaning in place.
+
+Descriptions have independent configuration versions. Keep existing custom text until the agent explicitly refreshes it. The disclosure version is mirrored in the migration; legal wording changes require a new version and migration.
+
+The current neutral UI deliberately uses system fonts and no large external assets. Future Corporate Identity changes should begin with tokens and shared presentation components. Changes to layout do not require rewriting persistence or business rules.
+
+No dormant scheduling/CRM/agency-sharing modules are present. Add approved features through new cohesive modules and refer to the migration path in ARCHITECTURE.md.

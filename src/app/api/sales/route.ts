@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { database } from "@/lib/database/server";
+import { assertOrigin, rateLimit } from "@/lib/security/requests";
+const schema = z.object({
+  action: z.enum(["opportunity", "request", "retry", "staff"]),
+  payload: z.object({
+    id: z.uuid(),
+    status: z.string().max(40).optional(),
+    owner: z.union([z.uuid(), z.literal("")]).optional(),
+    note: z.string().max(3000).optional(),
+    role: z.enum(["sales", "admin"]).optional(),
+    active: z.boolean().optional(),
+  }),
+});
+export async function POST(req: Request) {
+  try {
+    assertOrigin(req);
+    const db = await database();
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user)
+      return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+    const { data: allowed } = await db.rpc("is_staff");
+    if (!allowed)
+      return NextResponse.json(
+        { error: "Active staff access and MFA required." },
+        { status: 403 },
+      );
+    await rateLimit(user.id, "sales-write", 60, 60);
+    const p = schema.parse(await req.json());
+    const { data, error } = await db.rpc("sales_command", {
+      action: p.action,
+      p: p.payload,
+    });
+    if (error)
+      throw new Error(
+        "Update failed. Check your permissions and the selected record.",
+      );
+    return NextResponse.json({ id: data });
+  } catch (e) {
+    return NextResponse.json(
+      {
+        error:
+          e instanceof z.ZodError
+            ? e.issues[0].message
+            : e instanceof Error
+              ? e.message
+              : "Update failed.",
+      },
+      { status: 400 },
+    );
+  }
+}

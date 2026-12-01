@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./theme.css";
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: 1rem/1.6 var(--font-body);
+}
+a {
+  color: var(--color-accent);
+  text-underline-offset: 3px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  font-weight: 650;
+  margin: 0 0 1rem;
+}
+h1 {
+  font-size: clamp(1.9rem, 5vw, 2.8rem);
+}
+h2 {
+  font-size: 1.45rem;
+}
+h3 {
+  font-size: 1.15rem;
+}
+p {
+  margin: 0 0 1rem;
+}
+main {
+  max-width: 1120px;
+  margin: auto;
+  padding: 2.5rem 1.25rem;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--color-border);
+}
+nav {
+  max-width: 1120px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+footer {
+  max-width: 1120px;
+  margin: 2rem auto;
+  padding: 1.25rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+}
+.stack > * + * {
+  margin-top: 1.25rem;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 1rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.muted {
+  color: var(--color-muted);
+}
+.narrow {
+  max-width: 640px;
+  margin: auto;
+}
+.hero {
+  max-width: 800px;
+  margin-bottom: 2rem;
+}
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 650;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+.slider-labels span:last-child {
+  text-align: right;
+}
+.badge {
+  display: inline-block;
+  background: #eaf3f7;
+  color: var(--color-accent);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+.table-wrap {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th,
+td {
+  border-bottom: 1px solid var(--color-border);
+  padding: 0.8rem;
+  vertical-align: top;
+}
+th {
+  font-size: 0.9rem;
+}
+.preserve {
+  white-space: pre-wrap;
+}
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: white;
+  padding: 1rem;
+  z-index: 100;
+}
+small {
+  font-size: 0.875rem;
+}
+button.small {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.875rem;
+}
+.metric {
+  font-size: 2rem;
+  font-weight: 650;
+}
+details > summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+section + section {
+  margin-top: 2rem;
+}

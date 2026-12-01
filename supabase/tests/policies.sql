@@ -1,0 +1,10 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(5);
+select ok((select relrowsecurity from pg_class where oid='public.client_profiles'::regclass),'Profile RLS enabled');
+select ok((select relrowsecurity from pg_class where oid='public.requests'::regclass),'Request RLS enabled');
+select ok(not has_table_privilege('anon','public.client_profiles','SELECT'),'Anonymous cannot read profiles');
+select ok(not has_column_privilege('authenticated','public.requests','assigned_staff_id','SELECT'),'Staff assignments private');
+select ok(not has_function_privilege('authenticated','public.claim_notifications()','EXECUTE'),'Worker is privileged');
+select * from finish();
+rollback;

@@ -1,0 +1,15 @@
+:root {
+  --color-bg: #f5f7f9;
+  --color-surface: #fff;
+  --color-text: #243143;
+  --color-muted: #556477;
+  --color-accent: #195d78;
+  --color-border: #ccd4dd;
+  --color-danger: #a32232;
+  --font-body:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius: 0.5rem;
+  --space: 1rem;
+  --focus: 0 0 0 3px #87cde9;
+  --shadow: 0 2px 8px #2431430a;
+}
