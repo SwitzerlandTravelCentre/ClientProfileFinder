@@ -39,7 +39,7 @@ test("real local OTP creates a profile and returning login restores workspace", 
           );
           const mail = await detail.json();
           result =
-            (mail.body.text ?? mail.body.html ?? "").match(/\b\d{6}\b/)?.[0] ??
+            (mail.body.text ?? mail.body.html ?? "").match(/\b\d{6,10}\b/)?.[0] ??
             "";
           if(result)previousMessageId=messages[messages.length-1].id;
           return result;
@@ -49,7 +49,7 @@ test("real local OTP creates a profile and returning login restores workspace", 
       .not.toBe("");
     return result;
   }
-  await page.getByLabel("Six-digit login code").fill(await code());
+  await page.getByLabel("Login code").fill(await code());
   await page.getByRole("button", { name: "Verify & Continue" }).click();
   await expect(page).toHaveURL(/\/agent\/clients\/[a-f0-9-]{36}$/);
   await page.getByRole("link", { name: "New Request", exact: true }).click();
@@ -66,7 +66,7 @@ test("real local OTP creates a profile and returning login restores workspace", 
   await page
     .getByRole("button", { name: "Send Login Code", exact: true })
     .click();
-  await page.getByLabel("Six-digit login code").fill(await code());
+  await page.getByLabel("Login code").fill(await code());
   await page.getByRole("button", { name: "Verify & Continue" }).click();
   await expect(page).toHaveURL(/\/agent\/clients$/);
   await expect(
