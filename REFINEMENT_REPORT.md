@@ -119,7 +119,9 @@ Executed for this revision:
 
 The acceptance scenarios are covered across the public browser tests (preferences/login/navigation), the expanded lifecycle tests (client editing, confirmation/details, snapshots, overview and Sales) and the retained PostgreSQL tests (atomic renaming, unique references, idempotency, historical data, audit history and agent isolation). The existing public screenshot caret warning and fixture-only Supabase session warning described above still occur; neither caused a failed check.
 
-The revision is ready for the existing feature-branch preview pipeline. No production deployment has been requested or performed. Preview rollout verification follows the Git push.
+The separate `npm run typecheck` also passed. Application commit `20ce93b475282493dd0358159f8c35dcc9a720f1` was pushed to `codex/b2b-mvp`. GitHub's Vercel commit check reports **success — Deployment has completed** for deployment [9bERHWFh8ZzjWAXrxMkGRDnnfCi4](https://vercel.com/clemensbartlome-2831s-projects/stc-clientprofilefinder/9bERHWFh8ZzjWAXrxMkGRDnnfCi4).
+
+The [stable branch preview](https://stc-clientprofilefind-git-5d820a-clemensbartlome-2831s-projects.vercel.app/) remains the test entry point. An unauthenticated HTTP smoke check redirects to Vercel Login, so it does not verify the deployed application's login/request flow. No production deployment was performed.
 
 ### Remaining operational limitations
 
