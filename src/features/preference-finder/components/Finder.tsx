@@ -134,7 +134,7 @@ export function Finder({
     };
   }, [resume, authenticated]);
   const enabled = sliders.filter((slider) => slider.enabled);
-  const answered = enabled.filter((slider) =>
+  const included = enabled.filter((slider) =>
     isKnown(answers[slider.id]),
   ).length;
   return (
@@ -146,14 +146,14 @@ export function Finder({
         </div>
         <div className="answer-progress">
           <div className="actions">
-            <span className="muted">{content.answered}</span>
+            <span className="muted">{content.includedPreferences}</span>
             <span>
-              {answered} of {enabled.length}
+              {included} of {enabled.length}
             </span>
           </div>
           <progress
-            aria-label={content.answered}
-            value={answered}
+            aria-label={content.includedPreferences}
+            value={included}
             max={enabled.length}
           />
         </div>

@@ -117,9 +117,9 @@ export function ClientList({
                   </dl>
                   {r.changes_pending_review && <p>{content.pendingReview}</p>}
                 </>
-              ) : (
+              ) : p.status === "active" ? (
                 <p className="muted">{content.savedPreferences}</p>
-              )}
+              ) : null}
               <div className="actions card-actions">
                 {r ? (
                   <Link href={base + "/requests/" + r.id}>

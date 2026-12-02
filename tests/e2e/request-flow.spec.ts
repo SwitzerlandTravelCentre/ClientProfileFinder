@@ -485,4 +485,25 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
     .getByRole("combobox", { name: "Status", exact: true })
     .selectOption("active");
   await expect(page.getByRole("article")).toHaveCount(2);
+  await noRequest.getByRole("link", { name: "Client 2", exact: true }).click();
+  await page.getByRole("link", { name: "Edit Client", exact: true }).click();
+  await page.getByText("Manage Client", { exact: true }).click();
+  await page
+    .getByLabel("Client status", { exact: true })
+    .selectOption("archived");
+  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Client 2");
+  await page.getByRole("link", { name: "My Clients", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Status", exact: true })
+    .selectOption("archived");
+  await expect(
+    noRequest.getByText("No request yet.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    noRequest.getByText("Send a request when", { exact: false }),
+  ).toHaveCount(0);
+  await expect(
+    noRequest.getByRole("link", { name: "Start Travel Request", exact: true }),
+  ).toHaveCount(0);
 });

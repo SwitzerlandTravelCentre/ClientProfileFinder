@@ -2,7 +2,7 @@ export const content = {
   brand: "STC Signature · Client Finder",
   headline: "What does your client love?",
   intro: "Move the sliders to show us your client's travel preferences.",
-  answered: "Answered",
+  includedPreferences: "Included in profile",
   balanced: "Balanced",
   invitation:
     "Your details stay with STC Signature. We contact you, not your client.",

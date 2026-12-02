@@ -19,13 +19,19 @@ test("balanced preferences, unknown toggle and bottom Save preserve the draft", 
     page.getByText("Use a client reference or alias.", { exact: false }),
   ).toHaveCount(0);
   const first = page.getByRole("slider").first();
+  const included = page.getByRole("progressbar", {
+    name: "Included in profile",
+  });
+  await expect(included).toHaveAttribute("value", "10");
   await expect(first).toHaveAttribute("aria-valuetext", "Balanced");
   await first.fill("80");
   await page.getByRole("checkbox", { name: "Don't know" }).first().check();
   await expect(first).toBeDisabled();
+  await expect(included).toHaveAttribute("value", "9");
   await expect(first).toHaveValue("80");
   await page.getByRole("checkbox", { name: "Don't know" }).first().uncheck();
   await expect(first).toBeEnabled();
+  await expect(included).toHaveAttribute("value", "10");
   await expect(first).toHaveValue("80");
   await page
     .getByRole("button", { name: "More Preferences", exact: true })
