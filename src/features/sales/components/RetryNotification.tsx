@@ -1,4 +1,5 @@
 "use client";
+import { ui } from "@/config/ui";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/http";
@@ -18,7 +19,7 @@ export function RetryNotification({ id }: { id: string }) {
           }
         }}
       >
-        Retry delivery
+        {ui.retryDelivery}
       </button>
       {error && (
         <span role="alert" className="error">

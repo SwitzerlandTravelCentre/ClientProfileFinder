@@ -157,3 +157,25 @@ details > summary {
 section + section {
   margin-top: 2rem;
 }
+
+input[type="range"]:disabled {
+  opacity: 0.4;
+}
+input[type="checkbox"] {
+  margin-right: 0.5rem;
+}
+.captcha {
+  max-width: 100%;
+  min-width: 0;
+}
+.card,
+.actions > *,
+.stack > * {
+  min-width: 0;
+}
+.preserve {
+  overflow-wrap: anywhere;
+}
+a:not(.button) {
+  text-decoration: underline;
+}

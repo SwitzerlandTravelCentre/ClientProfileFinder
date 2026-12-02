@@ -1,10 +1,17 @@
 "use client";
+import { ui } from "@/config/ui";
 import Script from "next/script";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { post } from "@/lib/http";
+import { track } from "@/lib/analytics";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { content } from "@/config/content";
-import { track } from "@/lib/analytics";
+import {
+  emailOtpLength,
+  emailOtpPattern,
+  resendCooldownSeconds,
+} from "@/config/auth";
 declare global {
   interface Window {
     turnstile?: {
@@ -25,13 +32,16 @@ export function AuthForm({
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [cooldown, setCooldown] = useState(0);
   const token = useRef("");
   const widget = useRef<string | null>(null);
   const mount = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   function captcha() {
     if (window.turnstile && mount.current && !widget.current)
       widget.current = window.turnstile.render(mount.current, {
         sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+        size: "flexible",
         callback: (t: string) => {
           token.current = t;
         },
@@ -46,94 +56,151 @@ export function AuthForm({
     },
     [],
   );
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+  function resetCaptcha() {
+    if (widget.current) {
+      window.turnstile?.reset(widget.current);
+      token.current = "";
+    }
+  }
+  async function send() {
+    if (busy || cooldown > 0) return;
+    setBusy(true);
+    setError("");
+    try {
+      await post("/api/auth", {
+        action: "send",
+        email,
+        captcha: token.current,
+      });
+      track("otp_started");
+      setSent(true);
+      setCooldown(resendCooldownSeconds);
+      const input = form.current?.elements.namedItem(
+        "code",
+      ) as HTMLInputElement | null;
+      if (input) input.value = "";
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+      resetCaptcha();
+    }
+  }
+  const copy = content.auth;
   return (
     <form
+      ref={form}
       className="card stack"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (!sent) {
+          await send();
+          return;
+        }
+        if (busy) return;
         setBusy(true);
         setError("");
         try {
-          const f = new FormData(e.currentTarget);
           const result = await post("/api/auth", {
-            action: sent ? "verify" : "send",
+            action: "verify",
             email,
-            code: sent ? f.get("code") : undefined,
-            captcha: token.current,
+            code: new FormData(e.currentTarget).get("code"),
           });
-          track(sent ? "otp_verified" : "otp_started");
+          track("otp_verified");
           if (result.created) track("account_created");
-          if (sent) {
-            window.location.href = pending
-              ? "/agent/clients/new?resume=1"
-              : next;
-          } else setSent(true);
+          window.location.href = pending ? "/agent/clients/new?resume=1" : next;
         } catch (e) {
           setError((e as Error).message);
-        } finally {
           setBusy(false);
-          if (widget.current) {
-            window.turnstile?.reset(widget.current);
-            token.current = "";
-          }
         }
       }}
     >
-      <label>
-        Travel agent email address
-        <input
-          type="email"
-          name="email"
-          autoComplete="email"
-          required
-          maxLength={254}
-          value={email}
-          readOnly={sent}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      {pending && <p>{content.invitation}</p>}
-      {sent ? (
+      <h1>
+        {sent ? copy.codeHeading : pending ? copy.saveHeading : copy.heading}
+      </h1>
+      <p>{sent ? copy.codeIntro : pending ? copy.saveIntro : copy.intro}</p>
+      {!sent ? (
+        <label>
+          {copy.email}
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            required
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+      ) : (
         <>
+          <p className="muted">{email}</p>
           <label>
-            Login code
+            {copy.code}
             <input
               name="code"
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{6,10}"
-              maxLength={10}
+              pattern={emailOtpPattern}
+              minLength={emailOtpLength}
+              maxLength={emailOtpLength}
               required
             />
           </label>
-          <p>Check your email for a login code.</p>
+        </>
+      )}
+      {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
+        <Script
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+          onReady={captcha}
+        />
+      )}
+      <div ref={mount} className="captcha" />
+      <FormStatus error={error} />
+      <button disabled={busy || (!sent && cooldown > 0)}>
+        {busy ? "Please wait…" : sent ? copy.continue : copy.send}
+      </button>
+      {sent && (
+        <div className="actions">
           <button
             type="button"
             className="secondary small"
-            onClick={() => setSent(false)}
+            disabled={busy || cooldown > 0}
+            onClick={send}
           >
-            Change email / send another code
+            {copy.resend}
+            {cooldown > 0 ? ` (${cooldown}s)` : ""}
           </button>
-        </>
-      ) : (
-        <>
-          {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
-            <Script
-              src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-              onReady={captcha}
-            />
-          )}
-        </>
+          <button
+            type="button"
+            className="secondary small"
+            disabled={busy}
+            onClick={() => {
+              setSent(false);
+              setError("");
+            }}
+          >
+            {copy.changeEmail}
+          </button>
+        </div>
       )}
-      <div ref={mount} />
-      <FormStatus error={error} />
-      <button disabled={busy}>
-        {busy ? "Please wait…" : sent ? "Verify & Continue" : "Send Login Code"}
-      </button>
-      <p className="muted">
-        No password needed. Email verification confirms access to your inbox,
-        not travel agency accreditation.
-      </p>
+      {!sent && cooldown > 0 && (
+        <small>
+          {ui.tryAgainIn}
+          {cooldown}
+          {ui.s}
+        </small>
+      )}
+      {pending && (
+        <p className="muted">
+          {content.invitation} <Link href="/privacy">{ui.privacy}</Link>
+        </p>
+      )}
     </form>
   );
 }

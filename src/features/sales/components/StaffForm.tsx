@@ -1,4 +1,5 @@
 "use client";
+import { ui } from "@/config/ui";
 import { useState } from "react";
 import { post } from "@/lib/http";
 import { FormStatus } from "@/components/ui/FormStatus";
@@ -27,24 +28,24 @@ export function StaffForm() {
         }
       }}
     >
-      <h2>Administrator: manage staff access</h2>
+      <h2>{ui.administratorManageStaffAccess}</h2>
       <label>
-        Existing Supabase authentication user UUID
+        {ui.existingSupabaseAuthenticationUserUuid}
         <input name="id" required />
       </label>
       <label>
-        Role
+        {ui.role}
         <select name="role">
-          <option value="sales">Sales</option>
-          <option value="admin">Administrator</option>
+          <option value="sales">{ui.sales}</option>
+          <option value="admin">{ui.administrator}</option>
         </select>
       </label>
       <label>
         <input type="checkbox" name="active" defaultChecked />
-        Active access
+        {ui.activeAccess}
       </label>
       <FormStatus error={error} />
-      <button>Save Staff Access</button>
+      <button>{ui.saveStaffAccess}</button>
     </form>
   );
 }

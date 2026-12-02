@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { requireAgent } from "@/lib/auth/session";
 import type { Profile, Agent, ClientRequest, Activity } from "@/domain/models";
 export const requestColumns =
-  "id,client_profile_id,request_type,input_method,title,message,travel_timing_type,travel_timing_details,traveller_count_category,contact_method,contact_phone,submitted_profile_snapshot,submitted_description_snapshot,submitted_profile_version,status,created_at,updated_at";
+  "request_number,original_submission,changes_pending_review,last_agent_update_at,last_reviewed_at,agent_update_version,id,client_profile_id,request_type,input_method,title,message,travel_timing_type,travel_timing_details,traveller_count_category,contact_method,contact_phone,submitted_profile_snapshot,submitted_description_snapshot,submitted_profile_version,status,created_at,updated_at";
 export async function getAgentWorkspace() {
   const db = await requireAgent();
-  const [a, p, r] = await Promise.all([
+  const [a, p, r, activity] = await Promise.all([
     db.from("agent_accounts").select("*").single(),
     db
       .from("client_profiles")
@@ -16,10 +16,23 @@ export async function getAgentWorkspace() {
       .from("requests")
       .select(requestColumns)
       .order("created_at", { ascending: false }),
+    db
+      .from("activities")
+      .select("client_profile_id,created_at,event_type")
+      .in("event_type", [
+        "profile_created",
+        "profile_updated",
+        "request_submitted",
+        "status_changed",
+      ]),
   ]);
-  if (a.error || p.error || r.error)
+  if (a.error || p.error || r.error || activity.error)
     throw new Error("Could not load workspace.");
   return {
+    activity: activity.data as Pick<
+      Activity,
+      "client_profile_id" | "created_at" | "event_type"
+    >[],
     agent: a.data as Agent,
     profiles: p.data as Profile[],
     requests: r.data as unknown as ClientRequest[],

@@ -1,17 +1,18 @@
 "use client";
 import { memo, useState } from "react";
-import { sliders, type Answers } from "../config/sliders";
+import { sliders, isKnown, type Answers } from "../config/sliders";
+import { content } from "@/config/content";
 import { track } from "@/lib/analytics";
 const Slider = memo(function Slider({
   id,
   value,
-  answered,
+  isUnknown,
   onChange,
 }: {
   id: string;
   value: number;
-  answered: boolean;
-  onChange: (id: string, value: number, answered: boolean) => void;
+  isUnknown: boolean;
+  onChange: (id: string, value: number, isUnknown: boolean) => void;
 }) {
   const s = sliders.find((s) => s.id === id)!;
   return (
@@ -27,46 +28,26 @@ const Slider = memo(function Slider({
         min="0"
         max="100"
         value={value}
+        disabled={isUnknown}
         aria-valuetext={
-          answered
-            ? value < 35
+          isUnknown
+            ? content.unknown
+            : value < 35
               ? s.left
               : value > 65
                 ? s.right
                 : "Balanced"
-            : "Not answered"
         }
-        onChange={(e) => onChange(id, Number(e.target.value), true)}
+        onChange={(e) => onChange(id, Number(e.target.value), false)}
       />
-      <div className="actions">
-        <small className="muted">
-          {answered
-            ? value < 35
-              ? s.left
-              : value > 65
-                ? s.right
-                : "Balanced"
-            : "Not answered"}
-        </small>
-        {!answered && (
-          <button
-            type="button"
-            className="secondary small"
-            onClick={() => onChange(id, 50, true)}
-          >
-            Choose balanced
-          </button>
-        )}
-        {answered && (
-          <button
-            type="button"
-            className="secondary small"
-            onClick={() => onChange(id, 50, false)}
-          >
-            Reset to unanswered
-          </button>
-        )}
-      </div>
+      <label className="muted">
+        <input
+          type="checkbox"
+          checked={isUnknown}
+          onChange={(e) => onChange(id, value, e.target.checked)}
+        />
+        {content.unknown}
+      </label>
     </div>
   );
 });
@@ -75,7 +56,7 @@ export function Sliders({
   onChange,
 }: {
   answers: Answers;
-  onChange: (id: string, value: number, answered: boolean) => void;
+  onChange: (id: string, value: number, isUnknown: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -83,13 +64,12 @@ export function Sliders({
       <div className="grid">
         {sliders
           .filter((s) => s.enabled && (s.featured || expanded))
-          .sort((a, b) => a.order - b.order)
           .map((s) => (
             <Slider
               key={s.id}
               id={s.id}
               value={answers[s.id]?.value ?? 50}
-              answered={answers[s.id]?.answered ?? false}
+              isUnknown={!isKnown(answers[s.id])}
               onChange={onChange}
             />
           ))}
@@ -103,7 +83,7 @@ export function Sliders({
           setExpanded(!expanded);
         }}
       >
-        {expanded ? "Show Core Preferences" : "Explore More Preferences"}
+        {expanded ? content.lessPreferences : content.morePreferences}
       </button>
     </div>
   );

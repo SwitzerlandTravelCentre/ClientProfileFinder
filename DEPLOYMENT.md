@@ -30,9 +30,9 @@ Copy names exactly from .env.example. Local Supabase CLI versions may expose ano
 ## Supabase
 
 1. Create an authorised isolated project and select approved region/processing arrangements.
-2. Link the CLI to that project and review the migration before `npx supabase db push`.
+2. Link the CLI to that project with `npx supabase link --project-ref <project-ref>`. With Supabase CLI v3, review the target and pending migrations with `npx supabase db push --remote=<project-ref> --dry-run`, then apply with `npx supabase db push --remote=<project-ref>`.
 3. Apply migrations to previews first. Run `npx supabase test db` on the local stack.
-4. Enable email OTP, six digits, ten-minute expiry and self-registration. Configure production SMTP and the provided Token template for both confirmation and magic-link email.
+4. Keep email OTP at the verified eight digits, one-hour expiry and self-registration. Configure production SMTP and the provided Token template for both confirmation and magic-link email.
 5. Configure exact site/redirect URLs, Auth rate limits and TOTP MFA.
 6. Bootstrap the first staff administrator through the SQL editor, then verify enrolment, AAL1 denial and AAL2 access.
 7. Verify RLS and grants through an agent session, not the privileged dashboard.
@@ -45,7 +45,7 @@ After authorisation, import this repository through Vercel's standard Git integr
 
 vercel.json declares a five-minute outbox cron. Confirm the selected plan supports this frequency. If unavailable, use an approved scheduler to call the same protected endpoint, or an operator-triggered authenticated call until scheduling is established. Pending events remain durable; do not launch without an active processing arrangement.
 
-The endpoint is GET /api/cron/notifications and expects Authorization: Bearer CRON_SECRET. Verify a synthetic profile/request generates the correct internal and agent emails and never a traveller email.
+The endpoint is GET /api/cron/notifications and expects Authorization: Bearer CRON_SECRET. Verify saving a synthetic client queues no immediate email. A submitted request must queue internal and agent confirmations; a request update or note must queue one Sales email. Never send notifications to travellers.
 
 ## Launch verification
 

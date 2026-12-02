@@ -1,4 +1,6 @@
 "use client";
+import { ui } from "@/config/ui";
+import { requestStatuses } from "@/domain/statuses";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Staff } from "@/domain/models";
@@ -48,41 +50,40 @@ export function SalesAction({
         }
       }}
     >
-      <h2>Sales follow-up</h2>
+      <h2>{ui.salesFollowUp}</h2>
       <div className="grid">
         <label>
-          Status
-          <select name="status" defaultValue={status}>
+          {ui.status}
+          <select aria-label={ui.status} name="status" defaultValue={status}>
             {statuses.map((s) => (
               <option key={s} value={s}>
-                {s.replaceAll("_", " ")}
+                {requestStatuses[s as keyof typeof requestStatuses] ??
+                  s.replaceAll("_", " ")}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Assigned employee
+          {ui.assignedEmployee}
           <select name="owner" defaultValue={owner ?? ""}>
-            <option value="">Unassigned</option>
+            <option value="">{ui.unassigned}</option>
             {staff
               .filter((s) => s.active)
               .map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.role} · {s.auth_user_id}
+                  {s.email || s.role}
                 </option>
               ))}
           </select>
         </label>
       </div>
       <label>
-        Internal note / contact activity
+        {ui.internalNote}
         <textarea name="note" maxLength={3000} />
       </label>
-      <p className="muted">
-        Internal notes and assignments are never shown to travel agents.
-      </p>
+      <p className="muted">{ui.internalNotesAndAssignmentsAreNeverShown}</p>
       <FormStatus error={error} />
-      <button disabled={busy}>Save Sales Update</button>
+      <button disabled={busy}>{ui.saveChanges}</button>
     </form>
   );
 }

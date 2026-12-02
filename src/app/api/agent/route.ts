@@ -7,6 +7,8 @@ import {
   editSchema,
   requestSchema,
   accountSchema,
+  requestUpdateSchema,
+  requestNoteSchema,
 } from "@/lib/validation";
 import { generateProfileDescription } from "@/features/preference-finder/services/description";
 export async function POST(req: Request) {
@@ -34,9 +36,15 @@ export async function POST(req: Request) {
       }
       case "request": {
         const v = requestSchema.parse(raw.payload);
-        p = { ...v, generated: generateProfileDescription(v.answers) };
+        p = v;
         break;
       }
+      case "request_update":
+        p = requestUpdateSchema.parse(raw.payload);
+        break;
+      case "request_note":
+        p = requestNoteSchema.parse(raw.payload);
+        break;
       case "account":
         p = accountSchema.parse(raw.payload);
         break;
@@ -48,12 +56,16 @@ export async function POST(req: Request) {
       p,
     });
     if (error) {
-      const conflict = error.message.includes("Profile changed");
+      const conflict = /Profile changed|Request changed/.test(error.message);
       return NextResponse.json(
         {
           error: conflict
-            ? "This profile changed in another session. Reload before saving."
-            : "Your changes could not be saved. Check the information and your access, then retry.",
+            ? "This record changed. Reload before saving."
+            : error.message.includes("Add a short message")
+              ? "Add a short message for STC Signature."
+              : error.message.includes("Request is closed")
+                ? "Please contact STC Signature to make changes."
+                : "Your changes could not be saved. Check the information and retry.",
         },
         { status: conflict ? 409 : 400 },
       );

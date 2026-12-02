@@ -1,21 +1,19 @@
 import { z } from "zod";
 import {
   requestTypeIds,
-  methodIds,
   timingIds,
   travellerCountIds,
   contactIds,
 } from "@/features/requests/config/options";
 import { sliders } from "@/features/preference-finder/config/sliders";
+const value = z.number().int().min(0).max(100);
 export const answersSchema = z
   .record(
     z.string(),
-    z
-      .object({
-        value: z.number().int().min(0).max(100),
-        answered: z.boolean(),
-      })
-      .strict(),
+    z.union([
+      z.object({ value, isUnknown: z.boolean() }).strict(),
+      z.object({ value, answered: z.boolean() }).strict(),
+    ]),
   )
   .refine(
     (v) => Object.keys(v).every((k) => sliders.some((s) => s.id === k)),
@@ -39,62 +37,71 @@ export const editSchema = z.object({
   refresh: z.boolean().default(false),
   status: z.enum(["active", "archived"]),
 });
+const timingFields = {
+  timing: z.enum(timingIds),
+  details: z
+    .object({
+      start: z.string().optional(),
+      end: z.string().optional(),
+      month: z.string().optional(),
+      year: z.string().optional(),
+    })
+    .strict(),
+  count: z.enum(travellerCountIds),
+};
+function validateTiming(
+  v: { timing: string; details: Record<string, string | undefined> },
+  c: z.RefinementCtx,
+) {
+  if (
+    v.timing === "dates" &&
+    (!z.iso.date().safeParse(v.details.start).success ||
+      !z.iso.date().safeParse(v.details.end).success ||
+      v.details.end! < v.details.start!)
+  )
+    c.addIssue({ code: "custom", message: "Enter valid start and end dates." });
+  if (
+    v.timing === "month" &&
+    !/^\d{4}-(0[1-9]|1[0-2])$/.test(v.details.month ?? "")
+  )
+    c.addIssue({ code: "custom", message: "Select a month and year." });
+  if (
+    ["spring", "summer", "autumn", "winter"].includes(v.timing) &&
+    v.details.year &&
+    !/^20[0-9]{2}$/.test(v.details.year)
+  )
+    c.addIssue({ code: "custom", message: "Enter a valid year." });
+}
 export const requestSchema = z
   .object({
     key: z.uuid(),
     profileId: z.uuid(),
+    clientName: z.string().trim().min(1).max(120),
     type: z.enum(requestTypeIds),
-    method: z.enum(methodIds),
     message: z.string().trim().max(3000),
-    timing: z.enum(timingIds),
-    details: z
-      .object({
-        start: z.string().optional(),
-        end: z.string().optional(),
-        month: z.string().optional(),
-      })
-      .strict(),
-    count: z.enum(travellerCountIds),
+    ...timingFields,
     contact: z.enum(contactIds),
-    phone: z.string().trim().max(50),
-    answers: answersSchema,
-    attach: z.boolean(),
-    saveToProfile: z.boolean().default(false),
-    name: z.string().max(120).default(""),
-    agency: z.string().max(200).default(""),
+    phone: z.string().trim().max(50).default(""),
   })
-  .superRefine((v, c) => {
-    const err = (message: string) => c.addIssue({ code: "custom", message });
-    if (v.contact === "call" && !/^[+\d ()-]{6,50}$/.test(v.phone))
-      err("Enter the agent's telephone number to request a call.");
-    if (
-      v.type === "journey" &&
-      v.timing === "dates" &&
-      (!z.iso.date().safeParse(v.details.start).success ||
-        !z.iso.date().safeParse(v.details.end).success ||
-        v.details.end! < v.details.start!)
-    )
-      err("Enter valid start and end dates, including the year.");
-    if (
-      v.type === "journey" &&
-      v.timing === "month" &&
-      !/^\d{4}-(0[1-9]|1[0-2])$/.test(v.details.month ?? "")
-    )
-      err("Select a month and year.");
-    if (
-      v.type === "journey" &&
-      v.method === "text" &&
-      !v.attach &&
-      !v.message &&
-      v.timing === "unsure" &&
-      v.count === "unsure"
-    )
-      err("Tell us a little about the journey.");
-  });
+  .superRefine(validateTiming);
+export const requestUpdateSchema = z
+  .object({
+    requestId: z.uuid(),
+    key: z.uuid(),
+    version: z.number().int().min(0),
+    ...timingFields,
+  })
+  .superRefine(validateTiming);
+export const requestNoteSchema = z.object({
+  requestId: z.uuid(),
+  key: z.uuid(),
+  version: z.number().int().min(0),
+  note: z.string().trim().min(1, "Enter a note.").max(3000),
+});
 export const accountSchema = z.object({
   name: z.string().max(120),
   agency_name: z.string().max(200),
   phone: z.string().max(50),
-  preferred_contact_method: z.enum(["email", "call", "either"]),
+  preferred_contact_method: z.enum(contactIds),
   status_update_emails_enabled: z.boolean(),
 });

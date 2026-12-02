@@ -1,3 +1,4 @@
+import { ui } from "@/config/ui";
 import { redirect } from "next/navigation";
 import { database } from "@/lib/database/server";
 import { session } from "@/lib/auth/session";
@@ -16,7 +17,7 @@ export default async function Mfa() {
   const { data } = await db.auth.mfa.listFactors();
   return (
     <div className="narrow">
-      <h1>Secure Sales Access</h1>
+      <h1>{ui.secureSalesAccess}</h1>
       <MfaForm factor={data?.totp.find((f) => f.status === "verified")?.id} />
     </div>
   );

@@ -5,7 +5,6 @@ export default async function Home() {
   return (
     <>
       <div className="hero">
-        <p className="eyebrow">Travel Agent Edition</p>
         <h1>{content.headline}</h1>
         <p>{content.intro}</p>
       </div>

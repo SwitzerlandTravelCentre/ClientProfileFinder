@@ -11,10 +11,8 @@ test("real local OTP creates a profile and returning login restores workspace", 
   const mailbox = "agent" + crypto.randomUUID().replaceAll("-", "");
   const email = mailbox + "@example.test";
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Save Client Profile", exact: true })
-    .click();
-  await page.getByLabel("Travel agent email address").fill(email);
+  await page.getByRole("button", { name: "Save Client", exact: true }).click();
+  await page.getByLabel("Your email").fill(email);
   await page
     .getByRole("button", { name: "Send Login Code", exact: true })
     .click();
@@ -39,9 +37,9 @@ test("real local OTP creates a profile and returning login restores workspace", 
           );
           const mail = await detail.json();
           result =
-            (mail.body.text ?? mail.body.html ?? "").match(/\b\d{6,10}\b/)?.[0] ??
+            (mail.body.text ?? mail.body.html ?? "").match(/\b\d{8}\b/)?.[0] ??
             "";
-          if(result)previousMessageId=messages[messages.length-1].id;
+          if (result) previousMessageId = messages[messages.length - 1].id;
           return result;
         },
         { timeout: 30000 },
@@ -50,26 +48,26 @@ test("real local OTP creates a profile and returning login restores workspace", 
     return result;
   }
   await page.getByLabel("Login code").fill(await code());
-  await page.getByRole("button", { name: "Verify & Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/agent\/clients\/[a-f0-9-]{36}$/);
-  await page.getByRole("link", { name: "New Request", exact: true }).click();
-  await page.getByLabel("Request type").selectOption("consultation");
-  await page
-    .getByRole("button", { name: "Submit Request", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Send Request", exact: true }).click();
+  await page.getByRole("button", { name: "Send Request", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Request Sent", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByText("Request received", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Log out", exact: true }).click();
-  await page.getByRole("link", { name: "Travel Agent Login" }).click();
-  await page.getByLabel("Travel agent email address").fill(email);
+  await page.getByRole("link", { name: "Log in" }).click();
+  await page.getByLabel("Your email").fill(email);
   await page
     .getByRole("button", { name: "Send Login Code", exact: true })
     .click();
   await page.getByLabel("Login code").fill(await code());
-  await page.getByRole("button", { name: "Verify & Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/agent\/clients$/);
   await expect(
-    page.getByRole("link", { name: "Client 1", exact: true }),
+    page.getByRole("heading", { name: "Client 1", exact: true }),
   ).toBeVisible();
 });

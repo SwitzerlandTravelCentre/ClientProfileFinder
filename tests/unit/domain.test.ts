@@ -74,6 +74,7 @@ describe("Request validation", () => {
   const p = {
     key: crypto.randomUUID(),
     profileId: crypto.randomUUID(),
+    clientName: "Client 1",
     type: "consultation",
     method: "text",
     message: "",
@@ -87,9 +88,9 @@ describe("Request validation", () => {
   };
   it("allows general consultation without dates, group size or notes", () =>
     expect(requestSchema.safeParse(p).success).toBe(true));
-  it("requires agent telephone only for calls", () => {
+  it("defers phone validation to stored account data in the atomic RPC", () => {
     expect(requestSchema.safeParse({ ...p, contact: "call" }).success).toBe(
-      false,
+      true,
     );
     expect(
       requestSchema.safeParse({
@@ -99,9 +100,9 @@ describe("Request validation", () => {
       }).success,
     ).toBe(true);
   });
-  it("requires substantive context for empty text journeys", () => {
+  it("defers preference-aware message requirements to the database", () => {
     expect(requestSchema.safeParse({ ...p, type: "journey" }).success).toBe(
-      false,
+      true,
     );
     expect(
       requestSchema.safeParse({

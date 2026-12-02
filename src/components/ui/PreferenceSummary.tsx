@@ -1,9 +1,11 @@
+import { ui } from "@/config/ui";
 import {
   sliders,
+  isKnown,
   type Answers,
 } from "@/features/preference-finder/config/sliders";
 export function PreferenceSummary({ answers }: { answers: Answers | null }) {
-  const selected = sliders.filter((s) => answers?.[s.id]?.answered);
+  const selected = sliders.filter((s) => isKnown(answers?.[s.id]));
   return selected.length ? (
     <ul>
       {selected.map((s) => (
@@ -18,6 +20,6 @@ export function PreferenceSummary({ answers }: { answers: Answers | null }) {
       ))}
     </ul>
   ) : (
-    <p className="muted">No specific preferences supplied.</p>
+    <p className="muted">{ui.noPreferencesAddedYet}</p>
   );
 }

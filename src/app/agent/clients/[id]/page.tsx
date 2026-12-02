@@ -1,3 +1,4 @@
+import { ui } from "@/config/ui";
 import Link from "next/link";
 import {
   getClientProfile,
@@ -5,7 +6,11 @@ import {
 } from "@/features/client-profiles/services/profiles";
 import { activeDescription } from "@/domain/models";
 import { requestStatuses } from "@/domain/statuses";
-import { PreferenceSummary } from "@/components/ui/PreferenceSummary";
+import { content } from "@/config/content";
+import {
+  timingText,
+  travellerText,
+} from "@/features/requests/services/presentation";
 export default async function ProfilePage({
   params,
 }: {
@@ -14,52 +19,57 @@ export default async function ProfilePage({
   const { id } = await params;
   const p = await getClientProfile(id);
   const rs = await getClientRequests(id);
+  const base = "/agent/clients/" + id;
   return (
     <div className="stack">
-      <Link href="/agent/clients">My Client Profiles</Link>
-      <h1>Client Profile — {p.display_name}</h1>
-      <p className="muted">
-        Created {new Date(p.created_at).toLocaleDateString("en-GB")} · Updated{" "}
-        {new Date(p.updated_at).toLocaleDateString("en-GB")} · {p.status}
-      </p>
+      <Link href="/agent/clients">{content.back}</Link>
+      <h1>{p.display_name}</h1>
       <div className="actions">
-        <Link className="button secondary" href={id + "/edit"}>
-          Edit / Rename / Archive
+        {p.status === "active" && (
+          <Link className="button" href={base + "/requests/new"}>
+            {content.send}
+          </Link>
+        )}
+        <Link className="button secondary" href={base + "/edit"}>
+          {content.edit}
         </Link>
         {p.status === "active" && (
-          <>
-            <Link className="button" href={id + "/requests/new"}>
-              New Request
-            </Link>
-            <Link href={id + "/requests/new?type=consultation"}>
-              Discuss This Client Profile
-            </Link>
-          </>
+          <Link href={base + "/requests/new?type=consultation"}>
+            {ui.discussClient}
+          </Link>
         )}
       </div>
       <section className="card">
-        <h2>Travel Preferences</h2>
-        <PreferenceSummary answers={p.slider_answers} />
-        <p className="preserve">{activeDescription(p)}</p>
+        <h2>{ui.clientPreferences}</h2>
+        <p className="preserve">
+          {activeDescription(p) || content.emptyPreferences}
+        </p>
         {p.notes && <p className="preserve">{p.notes}</p>}
+        <Link href={base + "/edit#preferences"}>{content.editPreferences}</Link>
       </section>
-      <section>
-        <h2>Requests</h2>
+      <section id="requests">
+        <h2>{ui.requests}</h2>
         {rs.length ? (
           rs.map((r) => (
-            <p key={r.id}>
-              <Link href={id + "/requests/" + r.id}>{r.title}</Link> ·{" "}
-              {requestStatuses[r.status]}
-            </p>
+            <article className="card" key={r.id}>
+              <h3>
+                <Link href={base + "/requests/" + r.id}>
+                  {r.request_number}
+                </Link>
+              </h3>
+              <p>
+                {timingText(r.travel_timing_type, r.travel_timing_details)} ·{" "}
+                {travellerText(r.traveller_count_category)}
+                {ui.travellers}
+              </p>
+              <p className="badge">{requestStatuses[r.status]}</p>
+              {r.changes_pending_review && <p>{content.pendingReview}</p>}
+            </article>
           ))
         ) : (
-          <p>No requests yet.</p>
+          <p>{ui.noRequestsYet}</p>
         )}
       </section>
-      <aside className="notice">
-        Our Switzerland team has received this profile. We can discuss the
-        possibilities with you personally.
-      </aside>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   rateLimit,
   verifyCaptcha,
 } from "@/lib/security/requests";
+import { emailOtpLength } from "@/config/auth";
 const schema = z.object({
   action: z.enum(["send", "verify", "logout", "enroll", "mfa"]),
   email: z.email().max(254).optional(),
@@ -40,7 +41,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
     if (p.action === "verify") {
-      if (!p.code) throw new Error("Enter the code from your email.");
+      if (!p.code || p.code.length !== emailOtpLength)
+        throw new Error(`Enter all ${emailOtpLength} digits from your email.`);
       const { error } = await db.auth.verifyOtp({
         email: p.email!,
         token: p.code,

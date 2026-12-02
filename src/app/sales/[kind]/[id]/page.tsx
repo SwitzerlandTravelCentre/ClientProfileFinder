@@ -1,3 +1,11 @@
+import { ui } from "@/config/ui";
+import { ReviewChanges } from "@/features/sales/components/ReviewChanges";
+import { RequestHistory } from "@/features/requests/components/RequestHistory";
+import {
+  timingText,
+  travellerText,
+  contactText,
+} from "@/features/requests/services/presentation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSalesData } from "@/features/sales/services/sales";
@@ -28,53 +36,123 @@ export default async function Detail({
   if (kind !== "agents" && !record) notFound();
   return (
     <article className="stack">
-      <h1>{kind === "agents" ? "Travel Agent" : p!.display_name}</h1>
+      <Link href={"/sales/" + kind}>
+        {ui.backTo}{" "}
+        {kind === "opportunities"
+          ? "Clients"
+          : kind === "requests"
+            ? "Requests"
+            : "Agents"}
+      </Link>
+      <h1>
+        {kind === "agents"
+          ? "Travel Agent"
+          : kind === "requests"
+            ? r!.request_number
+            : p!.display_name}
+      </h1>
       <section className="card">
-        <h2>Commercial contact: travel agent</h2>
+        <h2>{ui.travelAgent}</h2>
         <p>
           <Link href={"/sales/agents/" + a.id}>{a.name || a.email}</Link> ·{" "}
           {a.agency_name || "Agency not supplied"}
         </p>
         <p>
-          <a href={"mailto:" + a.email}>{a.email}</a> (email verified)
+          <a href={"mailto:" + a.email}>{a.email}</a>
+          {ui.emailVerified}
         </p>
         <p>
           {a.phone} · {a.preferred_contact_method}
         </p>
-        <p>Registered {new Date(a.created_at).toLocaleDateString("en-GB")}</p>
+        <p>
+          {ui.registered}
+          {new Date(a.created_at).toLocaleDateString("en-GB")}
+        </p>
       </section>
       {p && (
         <section className="card">
-          <h2>Client profile: {p.display_name}</h2>
+          <h2>
+            {ui.client}
+            {p.display_name}
+          </h2>
           <PreferenceSummary answers={p.slider_answers} />
           <p className="preserve">{activeDescription(p)}</p>
           <p className="preserve">{p.notes}</p>
           {o && (
             <p>
-              Contact invitation:{" "}
+              {ui.saved}
               {new Date(o.contact_invitation_at).toLocaleString("en-GB")}
             </p>
           )}
         </section>
       )}
       {kind === "requests" && r && (
-        <section className="card stack">
-          <h2>Submitted request snapshot</h2>
-          <p>
-            {r.title} · {r.request_type} · {r.input_method}
-          </p>
-          <p className="preserve">{r.message}</p>
-          <PreferenceSummary answers={r.submitted_profile_snapshot} />
-          <p className="preserve">{r.submitted_description_snapshot}</p>
-          <p>
-            {r.travel_timing_type}{" "}
-            {Object.values(r.travel_timing_details).join(" – ")} ·{" "}
-            {r.traveller_count_category} travellers
-          </p>
-          <p>
-            Contact agent: {r.contact_method} {r.contact_phone}
-          </p>
-        </section>
+        <>
+          <section className="card stack">
+            <h2>{ui.request}</h2>
+            <p className="badge">{requestStatuses[r.status]}</p>
+            <p>
+              {timingText(r.travel_timing_type, r.travel_timing_details)} ·{" "}
+              {travellerText(r.traveller_count_category)}
+              {ui.travellers}
+            </p>
+            <p className="preserve">{r.message}</p>
+            <p>
+              {ui.contact}
+              {contactText(r.contact_method)} {r.contact_phone}
+            </p>
+            {r.changes_pending_review && (
+              <ReviewChanges id={r.id} version={r.agent_update_version} />
+            )}
+            {r.last_reviewed_at && (
+              <p>
+                {ui.lastReviewed}{" "}
+                {new Date(r.last_reviewed_at).toLocaleString("en-GB")} ·{" "}
+                {d.staff.find((s) => s.id === r.last_reviewed_by)?.email ||
+                  "STC Signature"}
+              </p>
+            )}
+          </section>
+          <details className="card">
+            <summary>{ui.originalSubmission}</summary>
+            <p>
+              {timingText(
+                r.original_submission.timing,
+                r.original_submission.details,
+              )}{" "}
+              · {travellerText(r.original_submission.count)}
+              {ui.travellers}
+            </p>
+            <p className="preserve">{r.original_submission.message}</p>
+            <p>
+              {[
+                r.original_submission.clientName,
+                r.original_submission.agentName,
+                r.original_submission.agency,
+                r.original_submission.email,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <p>
+              {ui.contact}
+              {contactText(r.original_submission.contact)}{" "}
+              {r.original_submission.phone}
+            </p>
+            {!r.original_submission.contactDetailsKnown && (
+              <p>{ui.contactDetailsWereNotRecordedWithThis}</p>
+            )}
+            <PreferenceSummary answers={r.submitted_profile_snapshot} />
+            <p className="preserve">{r.submitted_description_snapshot}</p>
+          </details>
+          <RequestHistory
+            updates={d.request_updates
+              .filter((u) => u.request_id === r.id)
+              .sort(
+                (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+              )}
+          />
+        </>
       )}
       {record && kind !== "agents" && (
         <SalesAction
@@ -92,7 +170,7 @@ export default async function Detail({
         />
       )}
       <section className="card">
-        <h2>Related client opportunities and requests</h2>
+        <h2>{ui.clientsAndRequests}</h2>
         {d.profiles
           .filter(
             (x) => x.agent_id === a.id && (kind === "agents" || x.id === p?.id),
@@ -105,7 +183,8 @@ export default async function Detail({
                 .map((o) => (
                   <p key={o.id}>
                     <Link href={"/sales/opportunities/" + o.id}>
-                      Opportunity: {o.status}
+                      {ui.opportunity}
+                      {o.status}
                     </Link>
                   </p>
                 ))}
@@ -114,7 +193,7 @@ export default async function Detail({
                 .map((r) => (
                   <p key={r.id}>
                     <Link href={"/sales/requests/" + r.id}>
-                      {r.title} · {r.status}
+                      {r.request_number} · {requestStatuses[r.status]}
                     </Link>
                   </p>
                 ))}
@@ -122,7 +201,7 @@ export default async function Detail({
           ))}
       </section>
       <section className="card">
-        <h2>Activity and internal contact history</h2>
+        <h2>{ui.salesNotesAndActivity}</h2>
         {d.activities
           .filter(
             (x) =>
@@ -131,8 +210,9 @@ export default async function Detail({
           )
           .map((x) => (
             <p key={x.id}>
-              {new Date(x.created_at).toLocaleString("en-GB")} · {x.event_type}{" "}
-              · {x.visibility}
+              {new Date(x.created_at).toLocaleString("en-GB")} ·{" "}
+              {x.event_type.replaceAll("_", " ")} ·{" "}
+              {x.visibility === "internal" ? "Internal" : "Shared"}
               <br />
               {x.previous_status && x.previous_status + " → "}
               {x.new_status}

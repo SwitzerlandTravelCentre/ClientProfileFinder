@@ -1,10 +1,9 @@
-import { sliders, type Answers } from "../config/sliders";
-export const fallback =
-  "Your client's Switzerland journey can take many forms. Share their preferences and our travel experts will help you explore the possibilities.";
+import { sliders, isKnown, type Answers } from "../config/sliders";
+export const fallback = "No preferences added yet.";
 export function generateProfileDescription(answers: Answers) {
   return (
     sliders
-      .filter((s) => s.enabled && answers[s.id]?.answered)
+      .filter((s) => s.enabled && isKnown(answers[s.id]))
       .sort(
         (a, b) =>
           Math.abs(answers[b.id].value - 50) -

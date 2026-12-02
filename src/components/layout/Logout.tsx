@@ -1,4 +1,5 @@
 "use client";
+import { ui } from "@/config/ui";
 import { post } from "@/lib/http";
 export function Logout() {
   return (
@@ -9,7 +10,7 @@ export function Logout() {
         window.location.href = "/";
       }}
     >
-      Log out
+      {ui.logOut}
     </button>
   );
 }

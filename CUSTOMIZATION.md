@@ -28,3 +28,5 @@ Descriptions have independent configuration versions. Keep existing custom text 
 The current neutral UI deliberately uses system fonts and no large external assets. Future Corporate Identity changes should begin with tokens and shared presentation components. Changes to layout do not require rewriting persistence or business rules.
 
 No dormant scheduling/CRM/agency-sharing modules are present. Add approved features through new cohesive modules and refer to the migration path in ARCHITECTURE.md.
+
+UI refinements centralize static labels in `src/config/ui.ts`, flow-specific copy in `src/config/content.ts`, and email-code length/cooldown in `src/config/auth.ts`. Keep the latter consistent with the hosted Supabase Auth setting and `supabase/config.toml`. Request presentation is shared by UI and notification emails through `src/features/requests/services/presentation.ts`.

@@ -1,3 +1,4 @@
+import { ui } from "@/config/ui";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth/session";
 export const dynamic = "force-dynamic";
@@ -9,12 +10,12 @@ export default async function Layout({
   await requireStaff();
   return (
     <div className="stack">
-      <nav className="card actions" aria-label="Sales navigation">
-        <Link href="/sales">Sales overview</Link>
-        <Link href="/sales/agents">Travel Agents</Link>
-        <Link href="/sales/opportunities">Opportunities</Link>
-        <Link href="/sales/requests">Requests</Link>
-        <Link href="/sales/staff">Staff</Link>
+      <nav className="card actions" aria-label={ui.salesNavigation}>
+        <Link href="/sales">{ui.salesOverview}</Link>
+        <Link href="/sales/agents">{ui.travelAgents}</Link>
+        <Link href="/sales/opportunities">{ui.savedClients}</Link>
+        <Link href="/sales/requests">{ui.requests}</Link>
+        <Link href="/sales/staff">{ui.staff}</Link>
       </nav>
       {children}
     </div>

@@ -1,10 +1,12 @@
+import { ui } from "@/config/ui";
+import { content } from "@/config/content";
 import type { Metadata } from "next";
 import Link from "next/link";
 import "@/styles/globals.css";
 import { session } from "@/lib/auth/session";
 import { Logout } from "@/components/layout/Logout";
 export const metadata: Metadata = {
-  title: "Switzerland Client Profile Finder",
+  title: content.brand,
   description:
     "A professional workspace for travel agents and their clients' Switzerland preferences.",
 };
@@ -18,23 +20,23 @@ export default async function RootLayout({
     <html lang="en">
       <body>
         <a href="#main" className="skip">
-          Skip to content
+          {ui.skipToContent}
         </a>
         <header>
-          <nav aria-label="Main navigation">
+          <nav aria-label={ui.mainNavigation}>
             <Link href="/">
-              <strong>Switzerland · Client Profile Finder</strong>
+              <strong>{content.brand}</strong>
             </Link>
             <div className="actions">
               {user ? (
                 <>
-                  <Link href="/agent/clients">My Client Profiles</Link>
-                  <Link href="/agent/account">My account</Link>
+                  <Link href="/agent/clients">{ui.myClients}</Link>
+                  <Link href="/agent/account">{ui.myAccount}</Link>
                   <Logout />
                 </>
               ) : (
                 <Link className="button secondary" href="/auth">
-                  Travel Agent Login
+                  {ui.logIn}
                 </Link>
               )}
             </div>
@@ -42,9 +44,8 @@ export default async function RootLayout({
         </header>
         <main id="main">{children}</main>
         <footer>
-          For professional travel agents. Your client, our Switzerland
-          expertise. <Link href="/privacy">Privacy information</Link> ·{" "}
-          <Link href="/sales">Staff access</Link>
+          <Link href="/privacy">{ui.privacy}</Link> ·{" "}
+          <Link href="/sales">{ui.staffAccess}</Link>
         </footer>
       </body>
     </html>

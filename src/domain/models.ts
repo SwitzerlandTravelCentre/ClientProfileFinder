@@ -30,6 +30,24 @@ export interface Profile {
 export interface ClientRequest {
   id: string;
   client_profile_id: string;
+  request_number: string;
+  changes_pending_review: boolean;
+  last_agent_update_at: string | null;
+  last_reviewed_at: string | null;
+  agent_update_version: number;
+  original_submission: {
+    timing: string;
+    details: Record<string, string>;
+    count: string;
+    message: string;
+    contact: string;
+    phone: string;
+    email?: string;
+    agentName?: string;
+    agency?: string;
+    clientName?: string;
+    contactDetailsKnown: boolean;
+  };
   request_type: "consultation" | "journey";
   input_method: string;
   title: string;
@@ -68,6 +86,7 @@ export interface Activity {
   created_at: string;
 }
 export interface Staff {
+  email?: string;
   id: string;
   auth_user_id: string;
   role: "sales" | "admin";
@@ -80,10 +99,30 @@ export interface Notification {
   attempt_count: number;
   created_at: string;
 }
+export interface RequestUpdate {
+  id: string;
+  request_id: string;
+  agent_id: string;
+  actor_user_id: string;
+  update_type: "details_changed" | "note_added";
+  note: string | null;
+  created_at: string;
+  changes: {
+    timing?: {
+      before: { type: string; details: Record<string, string> };
+      after: { type: string; details: Record<string, string> };
+    };
+    travellers?: { before: string; after: string };
+  };
+}
 export interface SalesData {
+  request_updates: RequestUpdate[];
   agents: Agent[];
   profiles: Profile[];
-  requests: (ClientRequest & { assigned_staff_id: string | null })[];
+  requests: (ClientRequest & {
+    assigned_staff_id: string | null;
+    last_reviewed_by: string | null;
+  })[];
   opportunities: Opportunity[];
   activities: Activity[];
   staff: Staff[];

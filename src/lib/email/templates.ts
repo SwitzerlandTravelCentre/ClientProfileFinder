@@ -4,41 +4,47 @@ export function notificationEmail(input: {
   agentEmail: string;
   agency: string | null;
   reference: string;
+  requestNumber?: string;
+  changes?: string[];
   url: string;
 }) {
-  const { event, recipient, reference, url } = input;
-  const subject =
+  const {
+    event,
+    recipient,
+    reference,
+    requestNumber,
+    changes = [],
+    url,
+  } = input;
+  const action =
     event === "profile_saved"
-      ? "Your client profile has been saved"
+      ? "Client saved"
       : event === "request_submitted"
-        ? "Your client's request has been received"
-        : "Your client's request has an update";
+        ? "Request received"
+        : "Request updated";
   return {
-    subject:
-      recipient === "sales"
-        ? "Switzerland enquiry: " + event.replaceAll("_", " ")
-        : subject,
-    text:
-      recipient === "sales"
-        ? "Travel agent: " +
-          input.agentEmail +
-          "\nAgency: " +
-          (input.agency || "Not supplied") +
-          "\nClient reference: " +
-          reference +
-          "\nEvent: " +
-          event +
-          "\nReview securely: " +
-          url
-        : "Client reference: " +
-          reference +
-          "\n" +
-          (event === "profile_saved"
-            ? "Your Switzerland client profile has been saved. Our team can follow up with you personally."
-            : event === "request_submitted"
-              ? "Our Switzerland team has received your request and will discuss your client's plans with you."
-              : "There is an update to your client's enquiry.") +
-          "\nOpen your workspace: " +
-          url,
+    subject: ["STC Signature", requestNumber, action]
+      .filter(Boolean)
+      .join(" · "),
+    text: [
+      requestNumber,
+      "Client: " + reference,
+      ...(recipient === "sales"
+        ? [
+            "Travel agent: " + input.agentEmail,
+            ...(input.agency ? ["Agency: " + input.agency] : []),
+          ]
+        : [
+            event === "profile_saved"
+              ? "Your client has been saved."
+              : event === "request_submitted"
+                ? "STC Signature has received your request."
+                : "Your request has an update.",
+          ]),
+      ...changes,
+      url,
+    ]
+      .filter(Boolean)
+      .join("\n"),
   };
 }

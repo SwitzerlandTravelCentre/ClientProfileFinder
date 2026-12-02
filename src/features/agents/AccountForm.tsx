@@ -1,4 +1,5 @@
 "use client";
+import { ui } from "@/config/ui";
 import { useState } from "react";
 import type { Agent } from "@/domain/models";
 import { post } from "@/lib/http";
@@ -27,7 +28,7 @@ export function AccountForm({ agent: a }: { agent: Agent }) {
               status_update_emails_enabled: f.has("updates"),
             },
           });
-          setMessage("Account settings saved.");
+          setMessage("Changes saved");
         } catch (e) {
           setError((e as Error).message);
         } finally {
@@ -35,13 +36,16 @@ export function AccountForm({ agent: a }: { agent: Agent }) {
         }
       }}
     >
-      <p>Verified email: {a.email}</p>
+      <p>
+        {ui.email}
+        {a.email}
+      </p>
       <label>
-        Agent name (optional)
+        {ui.name}
         <input name="name" defaultValue={a.name ?? ""} maxLength={120} />
       </label>
       <label>
-        Agency name (optional)
+        {ui.agencyName}
         <input
           name="agency_name"
           defaultValue={a.agency_name ?? ""}
@@ -49,7 +53,7 @@ export function AccountForm({ agent: a }: { agent: Agent }) {
         />
       </label>
       <label>
-        Your telephone (optional)
+        {ui.telephone}
         <input
           name="phone"
           type="tel"
@@ -58,14 +62,14 @@ export function AccountForm({ agent: a }: { agent: Agent }) {
         />
       </label>
       <label>
-        Preferred contact method
+        {ui.preferredContactMethod}
         <select
           name="contact"
           defaultValue={a.preferred_contact_method ?? "email"}
         >
-          <option value="email">Email me first</option>
-          <option value="call">Please call me</option>
-          <option value="either">Either is fine</option>
+          <option value="email">{ui.email2}</option>
+          <option value="call">{ui.callMe}</option>
+          <option value="either">{ui.either}</option>
         </select>
       </label>
       <label>
@@ -74,14 +78,11 @@ export function AccountForm({ agent: a }: { agent: Agent }) {
           name="updates"
           defaultChecked={a.status_update_emails_enabled}
         />
-        Email me when my requests change status
+        {ui.emailMeWhenMyRequestsChangeStatus}
       </label>
-      <p className="muted">
-        Essential confirmations and login codes are sent separately. This does
-        not subscribe you to marketing.
-      </p>
+      <p className="muted">{ui.essentialConfirmationsAndLoginCodesAreSent}</p>
       <FormStatus error={error} message={message} />
-      <button disabled={busy}>Save Account Settings</button>
+      <button disabled={busy}>{ui.saveChanges}</button>
     </form>
   );
 }

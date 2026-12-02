@@ -1,4 +1,6 @@
 import "server-only";
+import { updateLines } from "@/features/requests/services/presentation";
+import type { RequestUpdate } from "@/domain/models";
 import { Resend } from "resend";
 import { privilegedDatabase } from "@/lib/database/server";
 import { localMode } from "@/lib/security/requests";
@@ -12,6 +14,7 @@ type Event = {
   related_request_id: string | null;
   attempt_count: number;
   lease_token: string;
+  request_update_id: string | null;
 };
 export async function processNotifications() {
   const db = privilegedDatabase();
@@ -38,7 +41,7 @@ export async function processNotifications() {
         .single();
       const { data: p, error: pe } = await db
         .from("client_profiles")
-        .select("client_reference_number")
+        .select("display_name")
         .eq("id", e.related_client_profile_id)
         .single();
       if (ae || pe) throw new Error("Related record unavailable");
@@ -53,12 +56,34 @@ export async function processNotifications() {
           .eq("lease_token", e.lease_token);
         continue;
       }
+      let requestNumber: string | undefined;
+      let changes: string[] = [];
+      if (e.related_request_id) {
+        const { data: r, error: re } = await db
+          .from("requests")
+          .select("request_number")
+          .eq("id", e.related_request_id)
+          .single();
+        if (re) throw new Error("Request unavailable");
+        requestNumber = r.request_number;
+      }
+      if (e.request_update_id) {
+        const { data: u, error: ue } = await db
+          .from("request_updates")
+          .select("changes,note")
+          .eq("id", e.request_update_id)
+          .single();
+        if (ue) throw new Error("Update unavailable");
+        changes = updateLines(u as Pick<RequestUpdate, "changes" | "note">);
+      }
       const url = new URL(
         e.recipient === "sales"
           ? e.related_request_id
             ? "/sales/requests/" + e.related_request_id
             : "/sales/opportunities"
-          : "/agent/clients/" + e.related_client_profile_id,
+          : "/agent/clients/" +
+              e.related_client_profile_id +
+              (e.related_request_id ? "/requests/" + e.related_request_id : ""),
         process.env.NEXT_PUBLIC_APP_URL,
       ).href;
       const template = notificationEmail({
@@ -66,7 +91,9 @@ export async function processNotifications() {
         recipient: e.recipient,
         agentEmail: a.email,
         agency: a.agency_name,
-        reference: "Client " + p.client_reference_number,
+        reference: p.display_name,
+        requestNumber,
+        changes,
         url,
       });
       let providerId = "local-test-" + e.id;

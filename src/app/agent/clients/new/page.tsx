@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { content } from "@/config/content";
 import { Finder } from "@/features/preference-finder/components/Finder";
 export default async function New({
   searchParams,
@@ -7,8 +9,8 @@ export default async function New({
   const p = await searchParams;
   return (
     <>
-      <h1>Create New Client Profile</h1>
-      <p>Start a separate profile for another client.</p>
+      <Link href="/agent/clients">{content.back}</Link>
+      <h1>{content.headline}</h1>
       <Finder
         authenticated
         resume={p.resume === "1"}

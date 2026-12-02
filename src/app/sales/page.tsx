@@ -1,3 +1,4 @@
+import { ui } from "@/config/ui";
 import Link from "next/link";
 import { getSalesData } from "@/features/sales/services/sales";
 import { RetryNotification } from "@/features/sales/components/RetryNotification";
@@ -23,9 +24,13 @@ export default async function Sales() {
         (a) => Date.parse(a.created_at) > Date.now() - 7 * 86400000,
       ).length,
     ],
-    ["Saved client profiles", d.profiles.length],
+    ["Saved clients", d.profiles.length],
     [
-      "Profiles per agent",
+      "Updates awaiting review",
+      d.requests.filter((r) => r.changes_pending_review).length,
+    ],
+    [
+      "Clients per agent",
       (d.profiles.length / Math.max(1, d.agents.length)).toFixed(1),
     ],
     [
@@ -49,7 +54,7 @@ export default async function Sales() {
       ).length,
     ],
     [
-      "Requests per profile",
+      "Requests per client",
       (d.requests.length / Math.max(1, d.profiles.length)).toFixed(1),
     ],
     [
@@ -65,7 +70,7 @@ export default async function Sales() {
   ];
   return (
     <div className="stack">
-      <h1>Sales Overview</h1>
+      <h1>{ui.salesOverview2}</h1>
       <div className="grid">
         {metrics.map(([title, value]) => (
           <div className="card" key={title}>
@@ -75,27 +80,29 @@ export default async function Sales() {
         ))}
       </div>
       <section className="card">
-        <h2>Notifications requiring attention</h2>
+        <h2>{ui.notificationsRequiringAttention}</h2>
         {d.notifications
           .filter((n) => n.delivery_status === "failed")
           .map((n) => (
             <p key={n.id}>
-              {n.event_type} · {n.attempt_count} attempts{" "}
-              <RetryNotification id={n.id} />
+              {n.event_type} · {n.attempt_count}
+              {ui.attempts} <RetryNotification id={n.id} />
             </p>
           ))}
         {!d.notifications.some((n) => n.delivery_status === "failed") && (
-          <p>No failed notifications in the latest 200 events.</p>
+          <p>{ui.noFailedNotificationsInTheLatest200}</p>
         )}
       </section>
       <section className="card">
-        <h2>Recent activity</h2>
+        <h2>{ui.recentActivity}</h2>
         {d.activities.slice(0, 30).map((a) => (
           <p key={a.id}>
             {new Date(a.created_at).toLocaleString("en-GB")} ·{" "}
             {a.event_type.replaceAll("_", " ")}{" "}
             {a.request_id && (
-              <Link href={"/sales/requests/" + a.request_id}>Open request</Link>
+              <Link href={"/sales/requests/" + a.request_id}>
+                {ui.openRequest}
+              </Link>
             )}
           </p>
         ))}

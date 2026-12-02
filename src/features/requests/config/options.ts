@@ -10,7 +10,7 @@ export const timingIds = [
   "winter",
 ] as const;
 export const travellerCountIds = ["unsure", "1", "2", "3-4", "5+"] as const;
-export const contactIds = ["call", "email", "either"] as const;
+export const contactIds = ["email", "call", "either"] as const;
 export const timingLabels: Record<(typeof timingIds)[number], string> = {
   unsure: "Not sure yet",
   dates: "Specific dates",
@@ -28,10 +28,10 @@ export const travellerCountLabels: Record<
   "1": "1",
   "2": "2",
   "3-4": "3–4",
-  "5+": "5 or more",
+  "5+": "5+",
 };
 export const contactLabels: Record<(typeof contactIds)[number], string> = {
-  call: "Please call me",
-  email: "Email me first",
-  either: "Either is fine",
+  call: "Call me",
+  email: "Email",
+  either: "Either",
 };

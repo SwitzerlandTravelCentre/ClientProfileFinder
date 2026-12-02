@@ -1,4 +1,4 @@
-export const sliderConfigVersion = 1;
+export const sliderConfigVersion = 2;
 export const templateVersion = 1;
 export const sliders = [
   [
@@ -111,4 +111,26 @@ export const sliders = [
   order,
   templates: [l, b, r] as string[],
 }));
-export type Answers = Record<string, { value: number; answered: boolean }>;
+// Historical snapshots keep `answered`; new writes use explicit unknown values.
+export type Answer =
+  | { value: number; isUnknown: boolean; answered?: never }
+  | { value: number; answered: boolean; isUnknown?: never };
+export type Answers = Record<string, Answer>;
+export const isKnown = (answer: Answer | undefined) =>
+  !!answer &&
+  (typeof answer.isUnknown === "boolean"
+    ? !answer.isUnknown
+    : answer.answered === true);
+export const defaultAnswers = (): Answers =>
+  Object.fromEntries(
+    sliders
+      .filter((s) => s.enabled)
+      .map((s) => [s.id, { value: 50, isUnknown: false }]),
+  );
+export const normalizeAnswers = (answers: Answers): Answers =>
+  Object.fromEntries(
+    sliders.map((s) => [
+      s.id,
+      { value: answers[s.id]?.value ?? 50, isUnknown: !isKnown(answers[s.id]) },
+    ]),
+  );

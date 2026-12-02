@@ -1,4 +1,5 @@
 "use client";
+import { ui } from "@/config/ui";
 import Image from "next/image";
 import { useState } from "react";
 import { post } from "@/lib/http";
@@ -10,7 +11,7 @@ export function MfaForm({ factor }: { factor?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="card stack">
-      <p>Sales access requires an authenticator app.</p>
+      <p>{ui.salesAccessRequiresAnAuthenticatorApp}</p>
       {!id && (
         <button
           disabled={busy}
@@ -27,12 +28,12 @@ export function MfaForm({ factor }: { factor?: string }) {
             }
           }}
         >
-          Set up authenticator
+          {ui.setUpAuthenticator}
         </button>
       )}
       {qr && (
         <>
-          <p>Scan this QR code with your authenticator app.</p>
+          <p>{ui.scanThisQrCodeWithYourAuthenticator}</p>
           {/* Supabase returns a data URL for this user-specific QR code. */}
           <Image
             unoptimized
@@ -64,7 +65,7 @@ export function MfaForm({ factor }: { factor?: string }) {
           }}
         >
           <label>
-            Authenticator code
+            {ui.authenticatorCode}
             <input
               name="code"
               required
@@ -73,7 +74,7 @@ export function MfaForm({ factor }: { factor?: string }) {
               autoComplete="one-time-code"
             />
           </label>
-          <button disabled={busy}>Verify MFA</button>
+          <button disabled={busy}>{ui.verifyMfa}</button>
         </form>
       )}
       <FormStatus error={error} />

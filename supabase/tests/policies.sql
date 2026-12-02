@@ -1,10 +1,15 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
-select ok((select relrowsecurity from pg_class where oid='public.client_profiles'::regclass),'Profile RLS enabled');
+select plan(10);
+select ok((select relrowsecurity from pg_class where oid='public.client_profiles'::regclass),'Client RLS enabled');
 select ok((select relrowsecurity from pg_class where oid='public.requests'::regclass),'Request RLS enabled');
-select ok(not has_table_privilege('anon','public.client_profiles','SELECT'),'Anonymous cannot read profiles');
+select ok(not has_table_privilege('anon','public.client_profiles','SELECT'),'Anonymous cannot read clients');
 select ok(not has_column_privilege('authenticated','public.requests','assigned_staff_id','SELECT'),'Staff assignments private');
 select ok(not has_function_privilege('authenticated','public.claim_notifications()','EXECUTE'),'Worker is privileged');
+select ok((select relrowsecurity from pg_class where oid='public.request_updates'::regclass),'Update-history RLS enabled');
+select ok(not has_table_privilege('authenticated','public.request_updates','UPDATE'),'Agents cannot edit history');
+select ok(not has_table_privilege('authenticated','public.request_updates','INSERT'),'Updates require the authorised atomic RPC');
+select ok(not has_table_privilege('authenticated','public.request_updates','DELETE'),'Agents cannot delete notes');
+select ok(not has_function_privilege('authenticated','public.allocate_request_number()','EXECUTE'),'References generated only by server');
 select * from finish();
 rollback;

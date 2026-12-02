@@ -56,6 +56,9 @@ grant usage on schema public,auth to authenticated,anon,service_role;grant execu
   await db.exec(
     readFileSync("supabase/migrations/202612010001_core.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync("supabase/migrations/202612020001_client_flow.sql", "utf8"),
+  );
   for (const id of [agentA, agentB, staff])
     await db.query("insert into auth.users values($1,$2,now())", [
       id,
@@ -215,6 +218,7 @@ describe("PostgreSQL ownership, atomicity and lifecycle", () => {
       method: "custom",
       answers: { daily_rhythm: { value: 100, answered: true } },
       generated: "Active days.",
+      message: "Discuss an active journey.",
     });
     expect(
       (
@@ -314,14 +318,16 @@ describe("PostgreSQL ownership, atomicity and lifecycle", () => {
         "select recipient from public.notification_events",
       )
     ).rows;
-    expect(events.length).toBeGreaterThan(10);
+    expect(events.length).toBeGreaterThan(0);
     expect(events.every((e) => ["agent", "sales"].includes(e.recipient))).toBe(
       true,
     );
     const claimed = (
-      await db.query<{ id:string; delivery_status: string; lease_token: string }>(
-        "select * from public.claim_notifications()",
-      )
+      await db.query<{
+        id: string;
+        delivery_status: string;
+        lease_token: string;
+      }>("select * from public.claim_notifications()")
     ).rows;
     expect(claimed.length).toBeGreaterThan(0);
     expect(
@@ -332,11 +338,9 @@ describe("PostgreSQL ownership, atomicity and lifecycle", () => {
         "select * from public.claim_notifications()",
       )
     ).rows;
-    expect(
-      second.every((e) => !claimed.some((c) => c.id === e.id)),
-    ).toBe(true);
+    expect(second.every((e) => !claimed.some((c) => c.id === e.id))).toBe(true);
   });
-  it("suppresses delayed profile emails when a public request completes", async () => {
+  it("saving clients queues no emails; formal requests still notify once", async () => {
     await as(agentA);
     const p = create();
     const id = await command("create", {
@@ -358,7 +362,7 @@ describe("PostgreSQL ownership, atomicity and lifecycle", () => {
         (e) =>
           e.event_type === "profile_saved" && e.delivery_status === "cancelled",
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(0);
     expect(
       rows.filter((e) => e.event_type === "request_submitted"),
     ).toHaveLength(2);
@@ -426,7 +430,7 @@ describe("PostgreSQL ownership, atomicity and lifecycle", () => {
         [id],
       )
     ).rows[0];
-    expect(row.submitted_profile_snapshot).toBeNull();
+    expect(row.submitted_profile_snapshot).not.toBeNull();
   });
   it("a later authenticated session retains all profiles and isolates the other account", async () => {
     await as(agentB);

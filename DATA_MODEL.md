@@ -25,9 +25,9 @@ Agents have SELECT access only to their own account/profiles/requests and visibl
 
 ## Snapshots and versioning
 
-Preference values are JSON objects keyed by stable slider IDs. Every value includes numeric value and answered state. Schema/config version and description-template version start at 1. Changing meaning requires a versioned migration, not just relabelling historical data.
+Preference values are JSON objects keyed by stable slider IDs. New values include integer `value` (0–100) and boolean `isUnknown`. New forms start at known 50. The additive `202612020001_client_flow.sql` migration maps historical `answered=false` and missing dimensions to unknown while preserving numeric positions; profile config version becomes 2. Request preference snapshots stay byte-for-byte unchanged and the compatibility reader supports both forms. Changing meaning requires a versioned migration, not just relabelling historical data.
 
-Submitted requests keep profile/description snapshots and source profile version. Master edits, renames and archiving do not rewrite those snapshots. Descriptions refreshed explicitly retain the prior text for recovery. Requests are immutable for agents.
+Submitted requests keep profile/description snapshots and source profile version. Master edits, renames and archiving do not rewrite those snapshots. Descriptions refreshed explicitly retain the prior text for recovery. Original request submissions and reference numbers are immutable. Current timing/traveller values can change through the owning agent RPC while a request is open. `request_updates` records append-only changes/notes, with an operation key and server-derived author. Review flags/version/timestamps are separate from the Sales planning status. New request contact snapshots retain submitted account data; old requests explicitly mark contact snapshots unavailable instead of inventing historical contact details.
 
 ## Migration status
 
