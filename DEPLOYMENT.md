@@ -47,6 +47,8 @@ vercel.json declares a five-minute outbox cron. Confirm the selected plan suppor
 
 The endpoint is GET /api/cron/notifications and expects Authorization: Bearer CRON_SECRET. Verify saving a synthetic client queues no immediate email. A submitted request must queue internal and agent confirmations; a request update or note must queue one Sales email. Never send notifications to travellers.
 
+Vercel Cron runs on production deployments. The internal preview uses the `clientprofilefinder-preview-notifications` Supabase Cron job every five minutes. It reads the preview secret from Supabase Vault and sends `x-cron-timestamp` (Unix seconds) and `x-cron-signature` (hex HMAC-SHA256 of `clientprofilefinder-preview-notifications:<timestamp>`). Use the same secret for the preview's `CRON_SECRET`. Keep the job paused until the sender, recipients and pre-existing queued deliveries are ready. Check the HTTP response as well as the cron run status, because a successful cron run only means it queued the HTTP call.
+
 ## Launch verification
 
 ### Public internal-test link
