@@ -57,9 +57,6 @@ export function ClientList({
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
-        <p className="muted">
-          {filtered.length} {filtered.length === 1 ? "client" : "clients"}
-        </p>
         <label>
           {ui.status}
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -67,6 +64,9 @@ export function ClientList({
             <option value="archived">{ui.archived}</option>
           </select>
         </label>
+        <p className="muted">
+          {filtered.length} {filtered.length === 1 ? "client" : "clients"}
+        </p>
       </div>
       <div className="grid card-grid">
         {filtered.map((p) => {
