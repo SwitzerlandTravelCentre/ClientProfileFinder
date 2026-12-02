@@ -266,7 +266,11 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(
     page.getByRole("link", { name: "Log in", exact: true }),
   ).toBeVisible();
-  const staffEmail = "sales-" + crypto.randomUUID() + "@example.test";
+  // Fixture-only Auth: no email is sent to this allowlisted address.
+  const staffEmail =
+    testInfo.project.name === "desktop"
+      ? "clemens.bartlome@stc.ch"
+      : "fabian.bryner@stc.ch";
   await request.post("http://127.0.0.1:54329/_test/staff", {
     data: { email: staffEmail },
   });

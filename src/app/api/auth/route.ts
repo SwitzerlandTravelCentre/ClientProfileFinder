@@ -81,13 +81,8 @@ export async function POST(req: Request) {
       await db.auth.signOut();
       return NextResponse.json({ ok: true });
     }
-    const { data: staff } = await db
-      .from("staff_users")
-      .select("id")
-      .eq("auth_user_id", user.id)
-      .eq("active", true)
-      .maybeSingle();
-    if (!staff)
+    const { data: allowed } = await db.rpc("can_access_staff");
+    if (!allowed)
       return NextResponse.json(
         { error: "Staff access required." },
         { status: 403 },

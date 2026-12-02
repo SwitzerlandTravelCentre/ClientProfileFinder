@@ -99,7 +99,7 @@ async function handle(req, res) {
         email,
       ]);
       await db.query(
-        "insert into public.staff_users(auth_user_id,role) values($1,'sales')",
+        "insert into public.staff_users(auth_user_id,role) values($1,'sales') on conflict (auth_user_id) do nothing",
         [user.id],
       );
       return send({ ok: true });
@@ -160,6 +160,7 @@ async function handle(req, res) {
         ![
           "ensure_agent",
           "is_staff",
+          "can_access_staff",
           "agent_command",
           "sales_command",
           "sales_data",

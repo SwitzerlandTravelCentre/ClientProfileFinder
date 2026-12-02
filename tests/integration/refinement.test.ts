@@ -53,7 +53,7 @@ beforeAll(async () => {
   for (const id of [a, b, staff])
     await db.query("insert into auth.users values($1,$2,now())", [
       id,
-      id + "@example.test",
+      id === staff ? "clemens.bartlome@stc.ch" : id + "@example.test",
     ]);
   await db.query(
     "insert into public.staff_users(auth_user_id,role) values($1,'sales')",
@@ -91,6 +91,9 @@ beforeAll(async () => {
   );
   await db.exec(
     readFileSync("supabase/migrations/202612020002_review_fixes.sql", "utf8"),
+  );
+  await db.exec(
+    readFileSync("supabase/migrations/202612020003_staff_allowlist.sql", "utf8"),
   );
   await as(a);
 }, 60000);

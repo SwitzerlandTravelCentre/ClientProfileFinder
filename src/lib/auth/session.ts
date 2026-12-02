@@ -18,7 +18,10 @@ export async function requireAgent() {
     .select("active")
     .eq("auth_user_id", user.id)
     .maybeSingle();
-  if (staff) redirect(staff.active ? "/sales" : "/auth?disabled=1");
+  if (staff) {
+    const { data: allowed } = await db.rpc("can_access_staff");
+    redirect(allowed ? "/sales" : "/auth?disabled=1");
+  }
   const { error } = await db.rpc("ensure_agent");
   if (error) throw new Error("Unable to initialise your agent workspace.");
   return db;
@@ -27,13 +30,8 @@ export async function requireStaff() {
   const user = await session();
   if (!user) redirect("/auth?next=/sales");
   const db = await database();
-  const { data } = await db
-    .from("staff_users")
-    .select("*")
-    .eq("auth_user_id", user.id)
-    .eq("active", true)
-    .maybeSingle();
-  if (!data) redirect("/agent/clients");
+  const { data: allowed } = await db.rpc("can_access_staff");
+  if (!allowed) redirect("/agent/clients");
   const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel !== "aal2") redirect("/auth/mfa");
   return db;

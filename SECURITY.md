@@ -8,7 +8,7 @@ Every private layout and every mutation checks authentication server-side. Postg
 
 Privileged keys are only referenced in server-only modules. Browser-facing environment keys are publishable only. The normal user database client uses the user's session, including for RLS-protected reads. The worker and rate limiter use a separate service client.
 
-Staff access is bootstrapped through an authorised SQL administrator with `scripts/bootstrap-staff.sql`. Subsequent access changes require an active admin session with MFA and are audited. Self-modification is rejected. Staff are separate from agent workspaces, including inactive staff accounts.
+Staff access is bootstrapped through an authorised SQL administrator with `scripts/bootstrap-staff.sql`. Only verified Auth emails `fabian.bryner@stc.ch`, `markus.kohli@stc.ch` and `clemens.bartlome@stc.ch` are eligible, with case-insensitive exact matching. The canonical list is in migration `202612020003_staff_allowlist.sql`; changing it requires a new migration. `can_access_staff()` checks current email and active membership before MFA; `is_staff()` additionally requires AAL2 for all Sales RPCs. Existing out-of-list staff rows retain audit references but no longer grant access. Subsequent access changes require an active admin session with MFA and are audited; activation outside the list is rejected in SQL. Self-modification is rejected. Staff are separate from agent workspaces, including inactive staff accounts. Agent self-registration remains open without an invitation.
 
 ## HTTP and abuse protection
 

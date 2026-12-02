@@ -51,7 +51,7 @@ Choose checks by the change; the full checklist below is for broad reviews/relea
 | Wording/documentation/comments | Inspect uses and `git diff --check`; no full browser rerun |
 | Preferences, drafts, request validation/presentation | `npx vitest run tests/unit/domain.test.ts tests/unit/refinement.test.ts` |
 | Environment validation | `npx vitest run tests/unit/environment.test.ts` |
-| SQL permissions, ownership, request lifecycle | `npx vitest run tests/integration/database.test.ts tests/integration/refinement.test.ts` |
+| SQL permissions, staff access, ownership, request lifecycle | `npx vitest run tests/integration/database.test.ts tests/integration/refinement.test.ts tests/integration/staff-access.test.ts` |
 | Public UI | `npx playwright test tests/e2e/public.spec.ts` |
 | Agent/Sales journey with isolated synthetic accounts | `npm run test:flows` |
 | Cross-cutting changes or review | Lint, typecheck, all Vitest tests, relevant E2E, build; security review also `npm audit --omit=dev` |

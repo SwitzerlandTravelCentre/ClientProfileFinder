@@ -7,13 +7,8 @@ export default async function Mfa() {
   const user = await session();
   if (!user) redirect("/auth?next=/sales");
   const db = await database();
-  const { data: s } = await db
-    .from("staff_users")
-    .select("id")
-    .eq("auth_user_id", user.id)
-    .eq("active", true)
-    .maybeSingle();
-  if (!s) redirect("/agent/clients");
+  const { data: allowed } = await db.rpc("can_access_staff");
+  if (!allowed) redirect("/agent/clients");
   const { data } = await db.auth.mfa.listFactors();
   return (
     <div className="narrow">

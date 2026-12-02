@@ -58,7 +58,7 @@ grant usage on schema public,auth to authenticated,anon,service_role;grant execu
   for (const id of [agentA, agentB, staff])
     await db.query("insert into auth.users values($1,$2,now())", [
       id,
-      id + "@example.test",
+      id === staff ? "clemens.bartlome@stc.ch" : id + "@example.test",
     ]);
   await db.query(
     "insert into public.staff_users(auth_user_id,role) values($1,'admin')",
