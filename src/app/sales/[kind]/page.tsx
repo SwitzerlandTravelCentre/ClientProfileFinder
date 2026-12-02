@@ -111,7 +111,7 @@ export default async function List({
             ? "Requests"
             : "Saved Clients"}
       </h1>
-      <form className="actions">
+      <form className="actions sales-filters">
         <label>
           {ui.search}
           <input name="q" defaultValue={q.q} />

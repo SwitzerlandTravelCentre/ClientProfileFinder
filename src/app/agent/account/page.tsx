@@ -6,7 +6,9 @@ export default async function Account() {
   const { agent } = await getAgentWorkspace();
   return (
     <div className="narrow">
-      <Link href="/agent/clients">{ui.backToMyClients}</Link>
+      <Link className="back-link" href="/agent/clients">
+        {ui.backToMyClients}
+      </Link>
       <h1>{ui.myAccount}</h1>
       <AccountForm agent={agent} />
     </div>

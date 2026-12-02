@@ -2,7 +2,7 @@
 
 | Change                                                                    | Exact file                                                |
 | ------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Colours, fonts, radii, spacing, focus and shadow tokens                   | src/styles/tokens.css                                     |
+| Colours, typography, spacing and control-size tokens                      | src/styles/tokens.css                                     |
 | Buttons, inputs, cards, sliders                                           | src/styles/theme.css                                      |
 | Responsive layout and shared utility styles                               | src/styles/globals.css                                    |
 | Landing/workspace copy, contact invitation and privacy hint               | src/config/content.ts                                     |
@@ -25,7 +25,7 @@ A label/order change should require only configuration plus a focused test. Addi
 
 Descriptions have independent configuration versions. Keep existing custom text until the agent explicitly refreshes it. The disclosure version is mirrored in the migration; legal wording changes require a new version and migration.
 
-The palette follows the [Hagicode BMW Light preview](https://design.hagicode.com/previews/bmw/light): white content surfaces, dark header and footer, and blue interactive elements. The app uses system fonts and no large external assets. Start palette changes in `src/styles/tokens.css`. The small staff sign-in link in the root footer uses the existing Sales login route.
+The shared design uses a monochrome palette, system fonts, flat surfaces and an 8 px spacing scale. Start palette and typography changes in `src/styles/tokens.css`. The small staff sign-in link in the root footer uses the existing Sales login route.
 
 No dormant scheduling/CRM/agency-sharing modules are present. Add approved features through new cohesive modules and refer to the migration path in ARCHITECTURE.md.
 

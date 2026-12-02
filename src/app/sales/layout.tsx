@@ -10,7 +10,7 @@ export default async function Layout({
   await requireStaff();
   return (
     <div className="stack">
-      <nav className="card actions" aria-label={ui.salesNavigation}>
+      <nav className="sales-nav actions" aria-label={ui.salesNavigation}>
         <Link href="/sales">{ui.salesOverview}</Link>
         <Link href="/sales/agents">{ui.travelAgents}</Link>
         <Link href="/sales/opportunities">{ui.savedClients}</Link>
