@@ -1,7 +1,13 @@
 import { ui } from "@/config/ui";
 import type { RequestUpdate } from "@/domain/models";
 import { updateLines } from "../services/presentation";
-export function RequestHistory({ updates }: { updates: RequestUpdate[] }) {
+export function RequestHistory({
+  updates,
+  reviewedAt,
+}: {
+  updates: RequestUpdate[];
+  reviewedAt?: string | null;
+}) {
   return (
     <section>
       <h2>{ui.updateHistory}</h2>
@@ -11,8 +17,8 @@ export function RequestHistory({ updates }: { updates: RequestUpdate[] }) {
             <p>
               <strong>
                 {u.update_type === "note_added"
-                  ? "Note from travel agent"
-                  : "Changed by travel agent"}
+                  ? ui.noteFromAgent
+                  : ui.changedByAgent}
               </strong>{" "}
               · {new Date(u.created_at).toLocaleString("en-GB")}
             </p>
@@ -21,6 +27,14 @@ export function RequestHistory({ updates }: { updates: RequestUpdate[] }) {
                 {line}
               </p>
             ))}
+            {reviewedAt !== undefined && (
+              <small>
+                {reviewedAt &&
+                Date.parse(u.created_at) <= Date.parse(reviewedAt)
+                  ? ui.reviewed
+                  : ui.awaitingReview}
+              </small>
+            )}
           </article>
         ))
       ) : (

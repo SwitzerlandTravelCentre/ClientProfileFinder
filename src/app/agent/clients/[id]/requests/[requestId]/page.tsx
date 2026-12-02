@@ -29,6 +29,53 @@ export default async function RequestPage({
   const r = (await getClientRequests(id)).find((r) => r.id === requestId);
   if (!r) notFound();
   const sent = (await searchParams).sent === "1";
+  const clientUrl = "/agent/clients/" + id;
+  const requestUrl = clientUrl + "/requests/" + r.id;
+  const description =
+    r.submitted_description_snapshot || content.emptyPreferences;
+  if (sent) {
+    const original = r.original_submission;
+    return (
+      <article className="narrow stack">
+        <div role="status">
+          <h1>{content.requestSent}</h1>
+          <p>{content.requestReceived}</p>
+        </div>
+        <p className="muted">
+          {ui.yourRequestNumber}
+          {r.request_number}
+        </p>
+        <p>
+          <strong>
+            {ui.client}
+            <Link href={clientUrl}>{p.display_name}</Link>
+          </strong>
+        </p>
+        <section className="card">
+          {original.message && (
+            <>
+              <h2>{ui.yourMessage}</h2>
+              <p className="preserve">{original.message}</p>
+            </>
+          )}
+          <p>
+            {ui.contact}
+            {contactText(original.contact)} {original.phone}
+          </p>
+        </section>
+        <details>
+          <summary>{ui.submittedPreferences}</summary>
+          <p className="preserve">{description}</p>
+        </details>
+        <div className="actions confirmation-actions">
+          <Link className="button" href="/agent/clients">
+            {content.back}
+          </Link>
+          <Link href={requestUrl}>{ui.viewRequestDetails}</Link>
+        </div>
+      </article>
+    );
+  }
   const db = await requireAgent();
   const { data, error } = await db
     .from("request_updates")
@@ -43,26 +90,34 @@ export default async function RequestPage({
   );
   return (
     <article className="narrow stack">
-      {!sent && <Link href="/agent/clients">{content.back}</Link>}
-      {sent && (
-        <div role="status">
-          <h1>{content.requestSent}</h1>
-          <p>{content.requestReceived}</p>
-        </div>
-      )}
-      {sent ? <h2>{r.request_number}</h2> : <h1>{r.request_number}</h1>}
-      <p>
-        <Link href={"/agent/clients/" + id}>{p.display_name}</Link> ·{" "}
-        {timingText(r.travel_timing_type, r.travel_timing_details)}
-      </p>
-      <p className="badge">{requestStatuses[r.status]}</p>
+      <div className="actions">
+        <Link href="/agent/clients">{content.back}</Link>
+        <Link href={clientUrl}>{ui.backToClient}</Link>
+      </div>
+      <div>
+        <h1>{p.display_name}</h1>
+        <p className="muted">
+          {ui.requestNumber}
+          {r.request_number}
+        </p>
+        <p className="badge">{requestStatuses[r.status]}</p>
+      </div>
       {r.changes_pending_review && <p role="status">{content.pendingReview}</p>}
       <section className="card">
+        <p>
+          {ui.travelPeriod}
+          {timingText(r.travel_timing_type, r.travel_timing_details)}
+        </p>
         <p>
           {ui.travellers2}
           {travellerText(r.traveller_count_category)}
         </p>
-        {r.message && <p className="preserve">{r.message}</p>}
+        {r.message && (
+          <>
+            <h2>{ui.yourMessage}</h2>
+            <p className="preserve">{r.message}</p>
+          </>
+        )}
         <p>
           {ui.contact}
           {contactText(r.contact_method)} {r.contact_phone}
@@ -72,25 +127,15 @@ export default async function RequestPage({
           {new Date(r.created_at).toLocaleString("en-GB")}
         </small>
       </section>
-      {sent ? (
-        <Link className="button" href="/agent/clients">
-          {content.back}
-        </Link>
-      ) : (
-        <RequestActions request={r} />
-      )}
-      {sent && (
-        <Link href={"/agent/clients/" + id + "/requests/" + r.id}>
-          {ui.viewRequestDetails}
-        </Link>
-      )}
-      <details>
-        <summary>{ui.submittedPreferences}</summary>
-        <p className="preserve">
-          {r.submitted_description_snapshot || content.emptyPreferences}
-        </p>
-      </details>
-      <RequestHistory updates={data as RequestUpdate[]} />
+      <RequestActions request={r} />
+      <section>
+        <h2>{ui.submittedPreferences}</h2>
+        <p className="preserve">{description}</p>
+      </section>
+      <RequestHistory
+        updates={data as RequestUpdate[]}
+        reviewedAt={r.last_reviewed_at}
+      />
       {activity.length > 0 && (
         <section>
           <h2>{ui.progress}</h2>
@@ -99,7 +144,7 @@ export default async function RequestPage({
               {new Date(a.created_at).toLocaleString("en-GB")} ·{" "}
               {a.new_status
                 ? requestStatuses[a.new_status as keyof typeof requestStatuses]
-                : "Changes reviewed"}
+                : ui.changesReviewed}
             </p>
           ))}
         </section>

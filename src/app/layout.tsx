@@ -44,8 +44,7 @@ export default async function RootLayout({
         </header>
         <main id="main">{children}</main>
         <footer>
-          <Link href="/privacy">{ui.privacy}</Link> ·{" "}
-          <Link href="/sales">{ui.staffAccess}</Link>
+          <Link href="/privacy">{ui.privacy}</Link>
         </footer>
       </body>
     </html>

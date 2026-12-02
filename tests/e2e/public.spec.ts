@@ -7,6 +7,17 @@ test("balanced preferences, unknown toggle and bottom Save preserve the draft", 
     page.getByRole("heading", { name: "What does your client love?" }),
   ).toBeVisible();
   await expect(page.getByRole("slider")).toHaveCount(5);
+  await expect(
+    page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: "Privacy", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Staff access", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("Use a client reference or alias.", { exact: false }),
+  ).toHaveCount(0);
   const first = page.getByRole("slider").first();
   await expect(first).toHaveAttribute("aria-valuetext", "Balanced");
   await first.fill("80");
@@ -47,6 +58,9 @@ test("returning login has distinct text and protected routes require login", asy
 }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Log in", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Staff access", exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Log in", exact: true }),
   ).toBeVisible();

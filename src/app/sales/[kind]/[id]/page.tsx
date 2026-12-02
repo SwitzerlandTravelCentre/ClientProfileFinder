@@ -146,6 +146,7 @@ export default async function Detail({
             <p className="preserve">{r.submitted_description_snapshot}</p>
           </details>
           <RequestHistory
+            reviewedAt={r.last_reviewed_at}
             updates={d.request_updates
               .filter((u) => u.request_id === r.id)
               .sort(

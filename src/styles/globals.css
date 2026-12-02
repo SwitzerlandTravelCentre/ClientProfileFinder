@@ -179,3 +179,56 @@ input[type="checkbox"] {
 a:not(.button) {
   text-decoration: underline;
 }
+
+.client-grid {
+  align-items: start;
+}
+.finder-controls {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.client-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.client-heading h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.icon-button {
+  flex-shrink: 0;
+  padding: 0.65rem;
+  min-width: 44px;
+}
+.contact-options {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.contact-options legend {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+.contact-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.contact-options input[type="radio"] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+.confirmation-actions {
+  gap: 1.5rem;
+}

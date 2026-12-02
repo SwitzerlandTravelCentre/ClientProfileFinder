@@ -23,13 +23,30 @@ export default async function ProfilePage({
   return (
     <div className="stack">
       <Link href="/agent/clients">{content.back}</Link>
-      <h1>{p.display_name}</h1>
+      <div className="client-heading">
+        <h1>{p.display_name}</h1>
+        <Link
+          className="button secondary icon-button"
+          href={base + "/edit?focus=name"}
+          aria-label={ui.editClientName}
+          title={ui.editClientName}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="m16 3 5 5-12 12-6 1 1-6L16 3Z" />
+            <path d="m13 6 5 5M4 15l5 5" />
+          </svg>
+        </Link>
+      </div>
       <div className="actions">
-        {p.status === "active" && (
-          <Link className="button" href={base + "/requests/new"}>
-            {content.send}
-          </Link>
-        )}
         <Link className="button secondary" href={base + "/edit"}>
           {content.edit}
         </Link>
@@ -39,14 +56,21 @@ export default async function ProfilePage({
           </Link>
         )}
       </div>
-      <section className="card">
-        <h2>{ui.clientPreferences}</h2>
+      <section className="card" aria-labelledby="client-preferences">
+        <h2 id="client-preferences">{ui.clientPreferences}</h2>
         <p className="preserve">
           {activeDescription(p) || content.emptyPreferences}
         </p>
         {p.notes && <p className="preserve">{p.notes}</p>}
         <Link href={base + "/edit#preferences"}>{content.editPreferences}</Link>
       </section>
+      {p.status === "active" && (
+        <div>
+          <Link className="button" href={base + "/requests/new"}>
+            {content.startRequest}
+          </Link>
+        </div>
+      )}
       <section id="requests">
         <h2>{ui.requests}</h2>
         {rs.length ? (
@@ -57,13 +81,24 @@ export default async function ProfilePage({
                   {r.request_number}
                 </Link>
               </h3>
-              <p>
-                {timingText(r.travel_timing_type, r.travel_timing_details)} ·{" "}
-                {travellerText(r.traveller_count_category)}
-                {ui.travellers}
-              </p>
+              {r.travel_timing_type !== "unsure" && (
+                <p>
+                  {timingText(r.travel_timing_type, r.travel_timing_details)}
+                </p>
+              )}
+              {r.traveller_count_category !== "unsure" && (
+                <p>
+                  {ui.travellers2}
+                  {travellerText(r.traveller_count_category)}
+                </p>
+              )}
               <p className="badge">{requestStatuses[r.status]}</p>
               {r.changes_pending_review && <p>{content.pendingReview}</p>}
+              <p>
+                <Link href={base + "/requests/" + r.id}>
+                  {ui.viewRequestDetails}
+                </Link>
+              </p>
             </article>
           ))
         ) : (

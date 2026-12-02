@@ -7,7 +7,13 @@ import { Sliders } from "@/features/preference-finder/components/Sliders";
 import { activeDescription, type Profile } from "@/domain/models";
 import { post } from "@/lib/http";
 import { FormStatus } from "@/components/ui/FormStatus";
-export function ProfileEditor({ profile: p }: { profile: Profile }) {
+export function ProfileEditor({
+  profile: p,
+  focusName = false,
+}: {
+  profile: Profile;
+  focusName?: boolean;
+}) {
   const [answers, setAnswers] = useState(() =>
     normalizeAnswers(p.slider_answers),
   );
@@ -65,6 +71,7 @@ export function ProfileEditor({ profile: p }: { profile: Profile }) {
         {ui.client2}
         <input
           name="name"
+          autoFocus={focusName}
           defaultValue={p.display_name}
           required
           maxLength={120}

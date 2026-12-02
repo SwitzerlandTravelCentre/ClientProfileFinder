@@ -24,12 +24,15 @@ export function Finder({
   const [answers, setAnswers] = useState<Answers>(defaultAnswers);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
   const key = useRef("");
   const first = useRef(false);
   // Hydrate the browser draft after SSR; it is an external store unavailable on the server.
   useEffect(() => {
     track("landing_view");
     key.current = crypto.randomUUID();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- enable input only after the browser draft and idempotency key are initialized
+    setReady(true);
     if (fresh) {
       localStorage.removeItem(draftKey);
       return;
@@ -37,7 +40,6 @@ export function Finder({
     const d = readDraft(localStorage.getItem(draftKey));
     if (d) {
       key.current = d.key;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is unavailable during SSR
       setAnswers(normalizeAnswers(d.answers));
     } else {
       localStorage.removeItem(draftKey);
@@ -130,7 +132,7 @@ export function Finder({
     };
   }, [resume, authenticated]);
   return (
-    <div className="stack">
+    <fieldset className="stack finder-controls" disabled={!ready || busy}>
       <Sliders answers={answers} onChange={change} />
       <FormStatus error={error} />
       <button disabled={busy} onClick={save}>
@@ -139,6 +141,6 @@ export function Finder({
       <p className="muted">
         {content.invitation} <a href="/privacy">{ui.privacy}</a>
       </p>
-    </div>
+    </fieldset>
   );
 }

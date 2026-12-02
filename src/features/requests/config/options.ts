@@ -31,7 +31,7 @@ export const travellerCountLabels: Record<
   "5+": "5+",
 };
 export const contactLabels: Record<(typeof contactIds)[number], string> = {
-  call: "Call me",
+  call: "Phone",
   email: "Email",
   either: "Either",
 };

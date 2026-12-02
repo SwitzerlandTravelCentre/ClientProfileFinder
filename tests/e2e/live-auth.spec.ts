@@ -50,13 +50,21 @@ test("real local OTP creates a profile and returning login restores workspace", 
   await page.getByLabel("Login code").fill(await code());
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/agent\/clients\/[a-f0-9-]{36}$/);
-  await page.getByRole("link", { name: "Send Request", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Start Travel Request", exact: true })
+    .click();
   await page.getByRole("button", { name: "Send Request", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Request Sent", exact: true }),
+    page.getByRole("heading", {
+      name: "Your Request Has Been Sent",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
-    page.getByText("Request received", { exact: true }),
+    page.getByText(
+      "Thank you! We've received your request and will be in touch.",
+      { exact: true },
+    ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await page.getByRole("link", { name: "Log in" }).click();

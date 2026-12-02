@@ -72,28 +72,31 @@ export function RequestForm({
         />
       </label>
       <label>
-        {ui.yourMessage}
+        {ui.clientWishes}
         <textarea
           name="message"
           maxLength={3000}
-          placeholder={ui.tellUsWhatYouHaveInMind}
+          placeholder={ui.clientWishesPlaceholder}
         />
       </label>
       <TimingFields />
-      <label>
-        {ui.howShouldWeContactYou}
-        <select
-          aria-label={ui.howShouldWeContactYou}
-          value={contact}
-          onChange={(e) => setContact(e.target.value)}
-        >
+      <fieldset className="contact-options">
+        <legend>{ui.howShouldWeContactYou}</legend>
+        <div className="actions">
           {contactIds.map((x) => (
-            <option key={x} value={x}>
+            <label key={x}>
+              <input
+                type="radio"
+                name="contact"
+                value={x}
+                checked={contact === x}
+                onChange={() => setContact(x)}
+              />
               {contactLabels[x]}
-            </option>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
       {contact === "call" && !agent.phone && (
         <label>
           {ui.telephone}
@@ -116,7 +119,7 @@ export function RequestForm({
       </div>
       <FormStatus error={error} />
       <div className="actions">
-        <button disabled={busy}>{busy ? "Sending…" : content.send}</button>
+        <button disabled={busy}>{busy ? ui.sending : content.send}</button>
         <Link href={"/agent/clients/" + p.id}>{content.cancel}</Link>
       </div>
     </form>

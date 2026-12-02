@@ -54,14 +54,14 @@ export function ClientList({
           <input value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <label>
-          {ui.show}
+          {ui.status}
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="active">{ui.active}</option>
             <option value="archived">{ui.archived}</option>
           </select>
         </label>
       </div>
-      <div className="grid">
+      <div className="grid client-grid">
         {filtered.map((p) => {
           const rs = requests
             .filter((r) => r.client_profile_id === p.id)
@@ -72,34 +72,46 @@ export function ClientList({
           const base = "/agent/clients/" + p.id;
           return (
             <article className="card stack" key={p.id}>
-              <h2>{p.display_name}</h2>
+              <h2>
+                <Link href={base}>{p.display_name}</Link>
+              </h2>
               {r ? (
                 <>
                   <p>
-                    {r.request_number} ·{" "}
-                    {timingText(r.travel_timing_type, r.travel_timing_details)}
+                    {r.request_number}
+                    {r.travel_timing_type !== "unsure" && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        {timingText(
+                          r.travel_timing_type,
+                          r.travel_timing_details,
+                        )}
+                      </>
+                    )}
                   </p>
-                  <p>
-                    {travellerText(r.traveller_count_category)}
-                    {ui.travellers}
-                  </p>
-                  <p className="badge">{requestStatuses[r.status]}</p>
-                  {r.changes_pending_review && (
-                    <p>{ui.updatedAwaitingStcSignatureReview}</p>
+                  {r.traveller_count_category !== "unsure" && (
+                    <p>
+                      {travellerText(r.traveller_count_category)}
+                      {ui.travellers}
+                    </p>
                   )}
+                  <p className="badge">{requestStatuses[r.status]}</p>
+                  {r.changes_pending_review && <p>{content.pendingReview}</p>}
                 </>
               ) : (
                 <p>{ui.noRequestYet}</p>
               )}
               <div className="actions">
-                <Link href={base}>{ui.openClient}</Link>
                 {r ? (
                   <Link href={base + "/requests/" + r.id}>
-                    {ui.viewRequest}
+                    {ui.viewRequestDetails}
                   </Link>
                 ) : (
                   p.status === "active" && (
-                    <Link href={base + "/requests/new"}>{content.send}</Link>
+                    <Link href={base + "/requests/new"}>
+                      {content.startRequest}
+                    </Link>
                   )
                 )}
                 {rs.length > 1 && (

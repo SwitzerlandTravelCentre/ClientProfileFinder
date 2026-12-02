@@ -49,15 +49,14 @@ The database tests execute both actual migrations in PGlite with PostgreSQL role
 
 The isolated fixture does **not** establish that hosted authentication, real SMTP delivery, Turnstile or TOTP enrolment works. No production data was modified. Live OTP/provider verification and pgTAP against a running Supabase stack remain release checks; Docker/Supabase local services were not available for that test in this session.
 
-## External configuration and rollout
+## Hosted preview rollout — 2 December 2026
 
-The changes are local and have not been pushed or deployed. Do not deploy this application version before applying its migration to the intended isolated preview database. Production deployment requires explicit authorisation.
-
-1. Review the migration and take an appropriate backup of the intended target. Run the CLI dry-run, then apply to preview. Do not reset an existing remote database.
-2. In Supabase Authentication → Emails, update **Confirm sign up** and **Magic link or OTP** to subject **Your STC Signature login code**, using `supabase/templates/otp.html` as the body. Hosted subjects are still the old versions; local configuration does not publish them automatically. Preserve SMTP credentials, sender and the eight-digit/one-hour settings. Avoid pushing the full local config to hosted Supabase because it contains localhost settings.
-3. Deploy the feature branch as Vercel Preview with the existing scoped environment variables. No new application variables are required. Keep the existing Turnstile hostname and exact app URL.
-4. Verify the existing notification worker configuration (`RESEND_API_KEY`, `EMAIL_FROM`, `SALES_NOTIFICATION_EMAIL`, `CRON_SECRET`) and its scheduler. Hosted email delivery was not exercised here. The existing Resend test-sender recipient restriction still applies until a domain is verified.
-5. Run one real preview login and synthetic request/update through the configured providers, including Sales MFA, before promoting anything to production.
+- Applied `202612020001_client_flow.sql` to the existing preview backend `gqhfrjtnawrcgqzjihli`. The direct PostgreSQL CLI connection stalled during login, so the exact migration and its migration-history entry were executed together in a transaction through the authenticated Supabase SQL API. Read-back confirms both migrations are registered. Both existing requests have a reference and original-submission snapshot; the request history table exists.
+- Updated confirmation and magic-link/OTP subjects to **Your STC Signature login code** and both bodies to `supabase/templates/otp.html`. A minimal temporary configuration declared only these four properties. SMTP, OTP length/expiry and all other hosted settings were preserved; a second comparison reports everything up to date.
+- Pushed application commit `0335bc1976b98959db7251a3548779423d845578` to `codex/b2b-mvp`. Vercel deployment `CYt7Pb9Zxe1PVVFKBqGGkwzsg1Mp` is **Ready**, environment **Preview**, with a 17-second build.
+- Preview: https://stc-clientprofilefind-git-5d820a-clemensbartlome-2831s-projects.vercel.app/
+- The hosted eight-digit OTP login was verified through the stable preview URL and reached My Clients. A synthetic client and request draft were opened, but the live request was not submitted: browser automation stopped when it could not verify the URL reliably. This was not a completed hosted request-flow test.
+- Existing notification outbox contains four pending `request_submitted` events. Automatic notification delivery has not been established. Vercel cron schedules run on production deployments; preview requires an explicit test invocation or a separate scheduler. The Resend test-sender recipient restriction still applies until a domain is verified.
 
 ## Local verification
 
@@ -78,4 +77,54 @@ npm run build
 
 ## Deployment readiness
 
-Application and migration are prepared for coordinated preview rollout after the final checks. Hosted migration, email-template publication and real-provider smoke tests are not claimed complete. Existing pending local changes in `DEPLOYMENT.md` and `supabase/config.toml` were retained while updating the relevant setup text/settings.
+Hosted migration, both email templates and the earlier feature-branch preview rollout are complete. Hosted login was verified; complete hosted request submission and notification delivery remain unverified. Existing pending local changes in `DEPLOYMENT.md` and `supabase/config.toml` were retained while updating the relevant setup text/settings.
+
+## Final UI and wording refinement — 2 December 2026
+
+### Changes
+
+- Consistent travel-agent labels: Talk to Us, Start Travel Request, Send Request, View Request Details and Update Travel Request. The agent footer now contains Privacy without the staff link; the protected Sales route and MFA checks remain available.
+- Client detail retains Edit Client and adds a labelled pencil link that focuses the name field. Start Travel Request sits below the complete Client Preferences section.
+- Request form uses the agreed questions and wishes placeholder, with Email/Phone/Either radio controls and existing account contact reuse. Atomic client renaming, request idempotency and validation are unchanged.
+- Confirmation is separate from request management: short acknowledgement, reference, client, original message/contact, expandable submitted preferences and two clearly separated navigation actions. No travellers, update history or management controls appear there.
+- Permanent details use the client name as H1, a secondary reference, labelled timing/traveller values (including unknown values), full preference snapshot, empty or populated history and per-update review status. Master-profile edits do not replace submitted text.
+- My Clients uses linked client titles, immediate Status filtering, the latest request and known timing/count only. View all requests appears only for multiple requests; clients without requests offer Start Travel Request. Card heights follow content.
+- Browser testing exposed an early-interaction hydration race. Public preference controls now become editable after the browser draft and submission key are initialized, preventing early slider values from being lost.
+
+### Modified files for this revision
+
+- `src/config/content.ts`, `src/config/ui.ts`, `src/styles/globals.css`, `src/app/layout.tsx`.
+- `src/app/agent/clients/[id]/page.tsx`, `src/app/agent/clients/[id]/edit/page.tsx`, `src/app/agent/clients/[id]/requests/[requestId]/page.tsx`.
+- `src/features/client-profiles/components/ClientList.tsx`, `src/features/client-profiles/components/ProfileEditor.tsx`, `src/features/preference-finder/components/Finder.tsx`.
+- `src/features/requests/components/RequestForm.tsx`, `src/features/requests/components/RequestHistory.tsx`, `src/features/requests/config/options.ts`, `src/app/sales/[kind]/[id]/page.tsx`.
+- `tests/e2e/public.spec.ts`, `tests/e2e/request-flow.spec.ts`, `tests/e2e/live-auth.spec.ts`, `REFINEMENT_REPORT.md`.
+
+### Data and authentication
+
+No new database migration or hosted data rewrite is required. The existing eight-digit OTP configuration and the two already-updated login mail templates remain unchanged. No changes to RLS, ownership, staff MFA, transactional RPCs, append-only audit history or notification processing are included.
+
+### Verification and release status
+
+Executed for this revision:
+
+| Check                                                                       | Result                                                                                                                     |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                                                                  | 54 passed in five files, including migration/ownership/RLS/RPC checks                                                      |
+| `npm run test:flows`                                                        | 4 passed: two complete scenarios each on desktop and mobile                                                                |
+| `npx playwright test tests/e2e/public.spec.ts --output=test-results/public` | 8 passed: public preferences, login context, eight-digit OTP and layouts                                                   |
+| `npm run lint`                                                              | Passed without warnings after the final source change                                                                      |
+| `npm run build`                                                             | Passed, including TypeScript and production route generation                                                               |
+| `git diff --check`                                                          | Passed                                                                                                                     |
+| Visual review                                                               | Desktop confirmation/form and desktop/mobile client views and request details reviewed; browser overflow assertions passed |
+
+The acceptance scenarios are covered across the public browser tests (preferences/login/navigation), the expanded lifecycle tests (client editing, confirmation/details, snapshots, overview and Sales) and the retained PostgreSQL tests (atomic renaming, unique references, idempotency, historical data, audit history and agent isolation). The existing public screenshot caret warning and fixture-only Supabase session warning described above still occur; neither caused a failed check.
+
+The revision is ready for the existing feature-branch preview pipeline. No production deployment has been requested or performed. Preview rollout verification follows the Git push.
+
+### Remaining operational limitations
+
+Real hosted request submission and notification delivery have not been re-tested in this UI revision. The local lifecycle tests use real PostgreSQL migrations/RPCs with simulated Supabase Auth/REST and synthetic users; they do not prove delivery through Resend, hosted CAPTCHA or real staff TOTP enrolment. The Resend test sender remains limited to the account's permitted recipient until a domain is verified. Request-notification credentials and preview scheduling still require operational completion; login SMTP configuration alone does not configure the application's notification outbox.
+
+### Local review
+
+Run the commands in Local verification above. After `npm run dev`, check public preferences and login at `http://localhost:3000`. The self-contained `npm run test:flows` covers a full agent/Sales lifecycle, unknown timing/count, two requests on one client and a new client created from the public page on desktop and mobile. Generated screenshots are in `test-results/` and are not committed.
