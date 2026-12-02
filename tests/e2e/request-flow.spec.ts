@@ -488,9 +488,12 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
   await noRequest.getByRole("link", { name: "Client 2", exact: true }).click();
   await page.getByRole("link", { name: "Edit Client", exact: true }).click();
   await page.getByText("Manage Client", { exact: true }).click();
-  await page
-    .getByLabel("Client status", { exact: true })
-    .selectOption("archived");
+  const clientStatus = page.getByRole("combobox", {
+    name: "Client status",
+    exact: true,
+  });
+  await expect(clientStatus).toBeVisible();
+  await clientStatus.selectOption("archived");
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Client 2");
   await page.getByRole("link", { name: "My Clients", exact: true }).click();
