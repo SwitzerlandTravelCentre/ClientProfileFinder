@@ -11,7 +11,7 @@ const schema = z.object({
   email: z.email().max(254).optional(),
   code: z
     .string()
-    .regex(/^\d{6}$/)
+    .regex(/^\d{6,10}$/)
     .optional(),
   captcha: z.string().max(2048).default(""),
   factorId: z.uuid().optional(),
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
     if (p.action === "verify") {
-      if (!p.code) throw new Error("Enter the six-digit code.");
+      if (!p.code) throw new Error("Enter the code from your email.");
       const { error } = await db.auth.verifyOtp({
         email: p.email!,
         token: p.code,
@@ -104,7 +104,7 @@ export async function POST(req: Request) {
       if (error) throw new Error("MFA enrolment failed.");
       return NextResponse.json(data);
     }
-    if (!p.code || !p.factorId)
+    if (!p.code || !/^\d{6}$/.test(p.code) || !p.factorId)
       throw new Error("Enter your authenticator code.");
     const { error } = await db.auth.mfa.challengeAndVerify({
       factorId: p.factorId,
