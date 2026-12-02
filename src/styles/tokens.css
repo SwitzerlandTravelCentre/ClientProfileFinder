@@ -1,15 +1,17 @@
 :root {
-  --color-bg: #f5f7f9;
+  --color-bg: #f4f6f8;
   --color-surface: #fff;
-  --color-text: #243143;
+  --color-text: #202e40;
   --color-muted: #556477;
-  --color-accent: #195d78;
-  --color-border: #ccd4dd;
+  --color-accent: #195a73;
+  --color-accent-soft: #e8f2f6;
+  --color-border: #cfd6de;
   --color-danger: #a32232;
   --font-body:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --radius: 0.5rem;
-  --space: 1rem;
-  --focus: 0 0 0 3px #87cde9;
-  --shadow: 0 2px 8px #2431430a;
+  --page-width: 70rem;
+  --page-gutter: clamp(1rem, 3vw, 1.25rem);
+  --gap: 1rem;
+  --shadow: 0 1px 4px #202e400a;
 }

@@ -23,7 +23,7 @@ export default async function RootLayout({
           {ui.skipToContent}
         </a>
         <header>
-          <nav aria-label={ui.mainNavigation}>
+          <nav className="actions" aria-label={ui.mainNavigation}>
             <Link href="/">
               <strong>{content.brand}</strong>
             </Link>

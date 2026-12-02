@@ -61,7 +61,7 @@ export function Sliders({
   const [expanded, setExpanded] = useState(false);
   return (
     <div className="stack">
-      <div className="grid">
+      <div className="grid card-grid">
         {sliders
           .filter((s) => s.enabled && (s.featured || expanded))
           .map((s) => (

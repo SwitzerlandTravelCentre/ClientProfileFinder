@@ -6,7 +6,7 @@ button,
   border: 1px solid var(--color-accent);
   border-radius: var(--radius);
   background: var(--color-accent);
-  color: white;
+  color: var(--color-surface);
   padding: 0.7rem 1rem;
   font: inherit;
   font-weight: 600;
@@ -14,16 +14,18 @@ button,
   text-decoration: none;
   min-height: 44px;
 }
-button.secondary,
-.button.secondary {
-  background: white;
+.secondary {
+  background: var(--color-surface);
   color: var(--color-accent);
 }
 button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
-input,
+:root {
+  accent-color: var(--color-accent);
+}
+input:not([type="checkbox"], [type="radio"], [type="range"]),
 select,
 textarea {
   width: 100%;
@@ -31,17 +33,19 @@ textarea {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   font: inherit;
-  background: white;
+  background: var(--color-surface);
   color: var(--color-text);
 }
 input[type="checkbox"] {
-  width: auto;
   margin-right: 0.5rem;
 }
 input[type="range"] {
-  padding: 0;
-  accent-color: var(--color-accent);
-  min-height: 40px;
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+}
+input[type="range"]:disabled {
+  opacity: 0.4;
 }
 textarea {
   min-height: 8rem;
@@ -51,7 +55,7 @@ label {
   margin-bottom: 1rem;
   font-weight: 500;
 }
-label > input,
+label > input:not([type="checkbox"], [type="radio"]),
 label > select,
 label > textarea {
   margin-top: 0.4rem;
@@ -73,5 +77,5 @@ label > textarea {
 .notice {
   border-left: 4px solid var(--color-accent);
   padding: 1rem;
-  background: #eaf3f7;
+  background: var(--color-accent-soft);
 }

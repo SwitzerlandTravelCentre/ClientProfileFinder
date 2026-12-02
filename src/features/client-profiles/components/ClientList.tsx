@@ -48,7 +48,7 @@ export function ClientList({
     .sort((a, b) => lastActivity(b) - lastActivity(a));
   return (
     <>
-      <div className="actions">
+      <div className="actions filters">
         <label>
           {ui.search}
           <input value={q} onChange={(e) => setQ(e.target.value)} />
@@ -61,7 +61,7 @@ export function ClientList({
           </select>
         </label>
       </div>
-      <div className="grid client-grid">
+      <div className="grid card-grid">
         {filtered.map((p) => {
           const rs = requests
             .filter((r) => r.client_profile_id === p.id)
