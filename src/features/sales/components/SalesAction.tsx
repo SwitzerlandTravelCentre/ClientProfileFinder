@@ -8,6 +8,7 @@ import { post } from "@/lib/http";
 import { FormStatus } from "@/components/ui/FormStatus";
 export function SalesAction({
   id,
+  revision,
   kind,
   status,
   owner,
@@ -15,6 +16,7 @@ export function SalesAction({
   statuses,
 }: {
   id: string;
+  revision: number;
   kind: "opportunity" | "request";
   status: string;
   owner: string | null;
@@ -29,6 +31,7 @@ export function SalesAction({
       className="card stack"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (busy) return;
         setBusy(true);
         setError("");
         const f = new FormData(e.currentTarget);
@@ -37,6 +40,7 @@ export function SalesAction({
             action: kind,
             payload: {
               id,
+              revision,
               status: f.get("status"),
               owner: f.get("owner"),
               note: f.get("note"),

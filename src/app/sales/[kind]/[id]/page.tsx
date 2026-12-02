@@ -157,8 +157,9 @@ export default async function Detail({
       )}
       {record && kind !== "agents" && (
         <SalesAction
-          key={record.updated_at}
+          key={`${id}:${record.sales_revision}`}
           id={id}
+          revision={record.sales_revision}
           kind={kind === "opportunities" ? "opportunity" : "request"}
           status={record.status}
           owner={record.assigned_staff_id}

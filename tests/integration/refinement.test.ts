@@ -89,6 +89,9 @@ beforeAll(async () => {
   await db.exec(
     readFileSync("supabase/migrations/202612020001_client_flow.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync("supabase/migrations/202612020002_review_fixes.sql", "utf8"),
+  );
   await as(a);
 }, 60000);
 afterAll(async () => {
@@ -403,12 +406,16 @@ describe("Additive migration and secure request changes", () => {
     await as(a);
   });
   it("confirmed and closed requests reject ordinary changes and notes", async () => {
-    for (const status of ["confirmed", "closed_without_booking"]) {
+    for (const [revision, status] of [
+      "confirmed",
+      "closed_without_booking",
+    ].entries()) {
       await as(staff, "aal2");
       await db.query("select public.sales_command('request',$1)", [
         JSON.stringify({
           id: request,
           status,
+          revision,
           owner: "",
           note: "Private Sales note",
         }),

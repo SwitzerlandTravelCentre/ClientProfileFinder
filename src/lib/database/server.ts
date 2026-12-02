@@ -34,6 +34,7 @@ export async function database() {
   );
 }
 export function privilegedDatabase() {
+  // This client bypasses RLS. Keep user reads/writes on database(); use it only for worker/rate operations.
   validateEnvironment(process.env);
   if (!process.env.SUPABASE_SECRET_KEY)
     throw new Error("Server database configuration is missing.");

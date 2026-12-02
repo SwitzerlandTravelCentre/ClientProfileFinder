@@ -9,7 +9,7 @@ import {
   sliders,
   type Answers,
 } from "../config/sliders";
-import { readDraft, draftKey } from "../services/draft";
+import { clearDraft, loadDraft, storeDraft } from "../services/draft";
 import { content } from "@/config/content";
 import { post } from "@/lib/http";
 import { FormStatus } from "@/components/ui/FormStatus";
@@ -24,6 +24,7 @@ export function Finder({
   fresh?: boolean;
 }) {
   const [answers, setAnswers] = useState<Answers>(defaultAnswers);
+  const latestAnswers = useRef(answers);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -32,41 +33,55 @@ export function Finder({
   // Hydrate the browser draft after SSR; it is an external store unavailable on the server.
   useEffect(() => {
     track("landing_view");
-    key.current = crypto.randomUUID();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- enable input only after the browser draft and idempotency key are initialized
+    const draft = fresh ? null : loadDraft();
+    key.current = draft?.key ?? crypto.randomUUID();
+    latestAnswers.current = draft
+      ? normalizeAnswers(draft.answers)
+      : defaultAnswers();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate the browser draft and enable inputs together
     setReady(true);
-    if (fresh) {
-      localStorage.removeItem(draftKey);
+    setAnswers(latestAnswers.current);
+    if (!draft) {
+      clearDraft();
+      if (resume && authenticated) setError(content.pendingDraftUnavailable);
       return;
     }
-    const d = readDraft(localStorage.getItem(draftKey));
-    if (d) {
-      key.current = d.key;
-      setAnswers(normalizeAnswers(d.answers));
-    } else {
-      localStorage.removeItem(draftKey);
-    }
-  }, [fresh]);
+    if (!resume || !authenticated) return;
+    setBusy(true);
+    let cancelled = false;
+    post("/api/agent", {
+      action: "create",
+      payload: {
+        key: draft.key,
+        answers: draft.answers,
+        source: "save_client_profile",
+        disclosure: true,
+      },
+    })
+      .then(({ id }) => {
+        if (cancelled) return;
+        clearDraft();
+        window.location.replace("/agent/clients/" + id);
+      })
+      .catch((e: Error) => {
+        if (cancelled) return;
+        setError(e.message);
+        setBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fresh, resume, authenticated]);
   const change = useCallback(
     (id: string, value: number, isUnknown: boolean) => {
       if (!first.current) {
         track("first_slider");
         first.current = true;
       }
-      setAnswers((a) => {
-        const next = { ...a, [id]: { value, isUnknown } };
-        localStorage.setItem(
-          draftKey,
-          JSON.stringify({
-            version: 1,
-            expires: Date.now() + 7 * 86400000,
-            key: key.current,
-            action: "save_client_profile",
-            answers: next,
-          }),
-        );
-        return next;
-      });
+      const next = { ...latestAnswers.current, [id]: { value, isUnknown } };
+      latestAnswers.current = next;
+      setAnswers(next);
+      storeDraft(key.current, next);
     },
     [],
   );
@@ -75,21 +90,13 @@ export function Finder({
     setBusy(true);
     setError("");
     track("save_clicked");
-    localStorage.setItem(
-      draftKey,
-      JSON.stringify({
-        version: 1,
-        expires: Date.now() + 7 * 86400000,
-        key: key.current,
-        action,
-        answers,
-      }),
-    );
-    if (!authenticated) {
-      window.location.href = "/auth?pending=1";
-      return;
-    }
     try {
+      const draftStored = storeDraft(key.current, answers);
+      if (!authenticated) {
+        if (!draftStored) throw new Error(content.draftStorageUnavailable);
+        window.location.href = "/auth?pending=1";
+        return;
+      }
       const { id } = await post("/api/agent", {
         action: "create",
         payload: {
@@ -100,39 +107,13 @@ export function Finder({
         },
       });
       track("profile_saved");
-      localStorage.removeItem(draftKey);
+      clearDraft();
       window.location.href = "/agent/clients/" + id;
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
     }
   }
-  useEffect(() => {
-    if (!resume || !authenticated) return;
-    const d = readDraft(localStorage.getItem(draftKey));
-    if (!d) return;
-    let cancelled = false;
-    post("/api/agent", {
-      action: "create",
-      payload: {
-        key: d.key,
-        answers: d.answers,
-        source: "save_client_profile",
-        disclosure: true,
-      },
-    })
-      .then(({ id }) => {
-        if (cancelled) return;
-        localStorage.removeItem(draftKey);
-        window.location.replace("/agent/clients/" + id);
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [resume, authenticated]);
   const enabled = sliders.filter((slider) => slider.enabled);
   const included = enabled.filter((slider) =>
     isKnown(answers[slider.id]),

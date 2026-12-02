@@ -1,6 +1,6 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 let db: PGlite;
 const agentA = "11111111-1111-4111-8111-111111111111",
   agentB = "22222222-2222-4222-8222-222222222222",
@@ -53,12 +53,8 @@ create function auth.uid() returns uuid language sql stable as $$select (nullif(
 create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}')$$;
 grant usage on schema public,auth to authenticated,anon,service_role;grant execute on all functions in schema auth to authenticated,anon,service_role;
 `);
-  await db.exec(
-    readFileSync("supabase/migrations/202612010001_core.sql", "utf8"),
-  );
-  await db.exec(
-    readFileSync("supabase/migrations/202612020001_client_flow.sql", "utf8"),
-  );
+  for (const file of readdirSync("supabase/migrations").sort())
+    await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
   for (const id of [agentA, agentB, staff])
     await db.query("insert into auth.users values($1,$2,now())", [
       id,
@@ -245,6 +241,7 @@ describe("PostgreSQL ownership, atomicity and lifecycle", () => {
       JSON.stringify({
         id: request,
         status: "contacted",
+        revision: 0,
         owner: "",
         note: "Internal confidential note",
       }),
@@ -387,6 +384,7 @@ describe("PostgreSQL ownership, atomicity and lifecycle", () => {
       JSON.stringify({
         id: request,
         status: "designing",
+        revision: 1,
         owner,
         note: "Internal contact",
       }),
@@ -469,5 +467,371 @@ describe("PostgreSQL ownership, atomicity and lifecycle", () => {
         )
       ).rows[0].ok,
     ).toBe(false);
+  });
+});
+
+describe("Code review regressions", () => {
+  it("requires a current version for every direct profile update (CR-03)", async () => {
+    await as(agentA);
+    const id = await command("create", create());
+    const state = async () => ({
+      profile: (
+        await db.query(
+          "select display_name,version from public.client_profiles where id=$1",
+          [id],
+        )
+      ).rows,
+      activity: (
+        await db.query(
+          "select id from public.activities where client_profile_id=$1",
+          [id],
+        )
+      ).rows,
+    });
+    const before = await state();
+    const edit = {
+      id,
+      name: "Updated alias",
+      notes: "",
+      answers: {},
+      generated: "",
+      description: "",
+      refresh: false,
+      status: "active",
+    };
+    for (const version of [undefined, null, 0, 2]) {
+      await expect(command("update", { ...edit, version })).rejects.toThrow(
+        "Profile changed",
+      );
+      expect(await state()).toEqual(before);
+    }
+    await command("update", { ...edit, version: 1 });
+    expect((await state()).profile).toEqual([
+      { display_name: "Updated alias", version: 2 },
+    ]);
+  });
+
+  it("rejects stale and missing Sales revisions without auditing or notifying (CR-02)", async () => {
+    await as(agentA);
+    const client = await command("create", create());
+    const id = await command("request", requestPayload(client));
+    await db.exec("reset role");
+    const opportunity = (
+      await db.query<{ id: string }>(
+        "select id from public.profile_opportunities where client_profile_id=$1",
+        [client],
+      )
+    ).rows[0].id;
+    const owner = (
+      await db.query<{ id: string }>(
+        "select id from public.staff_users where auth_user_id=$1",
+        [staff],
+      )
+    ).rows[0].id;
+    const related = async () => ({
+      activity: (
+        await db.query(
+          "select id,note from public.activities where client_profile_id=$1 order by id",
+          [client],
+        )
+      ).rows,
+      outbox: (
+        await db.query(
+          "select id from public.notification_events where related_request_id=$1 order by id",
+          [id],
+        )
+      ).rows,
+    });
+    const salesEdit = (action: string, input: object) =>
+      db.query("select public.sales_command($1,$2::jsonb)", [
+        action,
+        JSON.stringify(input),
+      ]);
+    await as(staff, "aal2");
+    await salesEdit("request", { id, revision: 0, status: "confirmed", owner });
+    await salesEdit("opportunity", {
+      id: opportunity,
+      revision: 0,
+      status: "contacted",
+      owner,
+    });
+    await db.exec("reset role");
+    const before = await related();
+    await as(staff, "aal2");
+    for (const [action, recordId] of [
+      ["request", id],
+      ["opportunity", opportunity],
+    ]) {
+      for (const revision of [0, undefined, null])
+        await expect(
+          salesEdit(action, {
+            id: recordId,
+            revision,
+            status: "new",
+            owner: "",
+            note: "Stale note",
+          }),
+        ).rejects.toMatchObject({ code: "PT409" });
+    }
+    await db.exec("reset role");
+    expect(await related()).toEqual(before);
+    for (const [table, recordId, status] of [
+      ["requests", id, "confirmed"],
+      ["profile_opportunities", opportunity, "contacted"],
+    ]) {
+      expect(
+        (
+          await db.query(
+            `select status,assigned_staff_id,sales_revision from public.${table} where id=$1`,
+            [recordId],
+          )
+        ).rows,
+      ).toEqual([{ status, assigned_staff_id: owner, sales_revision: 1 }]);
+    }
+    await as(staff, "aal2");
+    await salesEdit("request", {
+      id,
+      revision: 1,
+      status: "confirmed",
+      owner,
+      note: "Fresh editor",
+    });
+    await db.exec("reset role");
+    expect((await related()).activity).toContainEqual(
+      expect.objectContaining({ note: "Fresh editor" }),
+    );
+    expect((await related()).outbox).toEqual(before.outbox);
+  });
+
+  it("reconciles expired final attempts and preserves active or renewable leases (CR-04)", async () => {
+    await as(agentA);
+    const client = await command("create", create());
+    await db.exec("reset role");
+    const agent = (
+      await db.query<{ agent_id: string }>(
+        "select agent_id from public.client_profiles where id=$1",
+        [client],
+      )
+    ).rows[0].agent_id;
+    async function event(attempts: number, elapsed: number, creationHours = 0) {
+      const id = crypto.randomUUID();
+      const lease = crypto.randomUUID();
+      await db.query(
+        `insert into public.notification_events
+        (id,event_type,recipient,related_agent_id,related_client_profile_id,deduplication_key,delivery_status,attempt_count,last_attempt_at,lease_token,created_at)
+        values($1,'request_submitted','sales',$2,$3,$1::uuid::text,'processing',$4,now()-make_interval(mins=>$5),$6,now()-make_interval(hours=>$7))`,
+        [id, agent, client, attempts, elapsed, lease, creationHours],
+      );
+      return { id, lease };
+    }
+    const expired = await event(5, 11);
+    const active = await event(5, 1);
+    const renewable = await event(4, 11);
+    const aged = await event(2, 11, 24);
+    const claim = async () =>
+      (
+        await db.query<{ id: string }>(
+          "select id from public.claim_notifications()",
+        )
+      ).rows.map((r) => r.id);
+    const claimed = await claim();
+    expect(claimed).toContain(renewable.id);
+    for (const e of [expired, active, aged])
+      expect(claimed).not.toContain(e.id);
+    const state = async (id: string) =>
+      (
+        await db.query(
+          "select delivery_status,attempt_count,lease_token,requires_reconciliation from public.notification_events where id=$1",
+          [id],
+        )
+      ).rows[0];
+    for (const e of [expired, aged])
+      expect(await state(e.id)).toMatchObject({
+        delivery_status: "failed",
+        lease_token: null,
+        requires_reconciliation: true,
+      });
+    expect(await state(active.id)).toMatchObject({
+      delivery_status: "processing",
+      lease_token: active.lease,
+      requires_reconciliation: false,
+    });
+    expect(await state(renewable.id)).toMatchObject({
+      delivery_status: "processing",
+      attempt_count: 5,
+      requires_reconciliation: false,
+    });
+    expect(await state(renewable.id)).not.toMatchObject({
+      lease_token: renewable.lease,
+    });
+    expect(
+      (
+        await db.query(
+          "update public.notification_events set delivery_status='sent' where id=$1 and lease_token=$2 returning id",
+          [expired.id, expired.lease],
+        )
+      ).rows,
+    ).toHaveLength(0);
+    expect(await claim()).not.toContain(expired.id);
+    await as(staff, "aal2");
+    const sales = (
+      await db.query<{ value: { notifications: unknown[] } }>(
+        "select public.sales_data() value",
+      )
+    ).rows[0].value;
+    expect(sales.notifications).toContainEqual(
+      expect.objectContaining({
+        id: expired.id,
+        requires_reconciliation: true,
+      }),
+    );
+    await expect(
+      db.query("select public.sales_command('retry',$1::jsonb)", [
+        JSON.stringify({ id: expired.id }),
+      ]),
+    ).rejects.toThrow("not eligible for retry");
+    await db.exec("reset role");
+  });
+
+  it("erases one approved workspace atomically while preserving ordinary history protection (CR-06)", async () => {
+    await db.exec("reset role");
+    async function workspace() {
+      const auth = crypto.randomUUID();
+      await db.exec("reset role");
+      await db.query("insert into auth.users values($1,$2,now())", [
+        auth,
+        auth + "@example.test",
+      ]);
+      await as(auth);
+      const client = await command("create", create());
+      const requestId = await command("request", requestPayload(client));
+      await command("request_note", {
+        key: crypto.randomUUID(),
+        requestId,
+        version: 0,
+        note: "Synthetic note",
+      });
+      const agent = (
+        await db.query<{ id: string }>("select id from public.agent_accounts")
+      ).rows[0].id;
+      return { auth, agent };
+    }
+    const target = await workspace();
+    const other = await workspace();
+    const erase = (agent: string, auth: string) =>
+      db.query("select public.erase_agent_workspace($1,$2)", [agent, auth]);
+    await as(target.auth);
+    await expect(erase(target.agent, target.auth)).rejects.toThrow(
+      "permission denied",
+    );
+    await as(staff, "aal2");
+    await expect(erase(target.agent, target.auth)).rejects.toThrow(
+      "permission denied",
+    );
+    await db.exec("reset role; set role service_role");
+    await expect(erase(target.agent, target.auth)).rejects.toThrow(
+      "permission denied",
+    );
+    await db.query("select set_config('stc.erase_agent',$1,false)", [
+      target.agent,
+    ]);
+    await expect(
+      db.query("delete from public.request_updates where agent_id=$1", [
+        target.agent,
+      ]),
+    ).rejects.toThrow("append-only");
+    await db.exec("reset role; reset stc.erase_agent");
+    await expect(erase(target.agent, other.auth)).rejects.toThrow(
+      "do not match",
+    );
+
+    const counts = async (agent: string) =>
+      (
+        await db.query<{
+          accounts: number;
+          profiles: number;
+          opportunities: number;
+          requests: number;
+          updates: number;
+          activity: number;
+          outbox: number;
+        }>(
+          `select
+      (select count(*)::int from public.agent_accounts where id=$1) accounts,
+      (select count(*)::int from public.client_profiles where agent_id=$1) profiles,
+      (select count(*)::int from public.profile_opportunities o join public.client_profiles c on c.id=o.client_profile_id where c.agent_id=$1) opportunities,
+      (select count(*)::int from public.requests r join public.client_profiles c on c.id=r.client_profile_id where c.agent_id=$1) requests,
+      (select count(*)::int from public.request_updates where agent_id=$1) updates,
+      (select count(*)::int from public.activities where agent_id=$1) activity,
+      (select count(*)::int from public.notification_events where related_agent_id=$1) outbox`,
+          [agent],
+        )
+      ).rows[0];
+    const expected = {
+      accounts: 1,
+      profiles: 1,
+      opportunities: 1,
+      requests: 1,
+      updates: 1,
+      activity: 2,
+      outbox: 3,
+    };
+    expect(await counts(target.agent)).toEqual(expected);
+    await db.exec("begin");
+    try {
+      await erase(target.agent, target.auth);
+      expect(await counts(target.agent)).toEqual({
+        accounts: 0,
+        profiles: 0,
+        opportunities: 0,
+        requests: 0,
+        updates: 0,
+        activity: 0,
+        outbox: 0,
+      });
+    } finally {
+      await db.exec("rollback");
+    }
+    expect(await counts(target.agent)).toEqual(expected);
+    await erase(target.agent, target.auth);
+    expect(await counts(target.agent)).toEqual({
+      accounts: 0,
+      profiles: 0,
+      opportunities: 0,
+      requests: 0,
+      updates: 0,
+      activity: 0,
+      outbox: 0,
+    });
+    expect(await counts(other.agent)).toEqual(expected);
+    await expect(
+      db.query("delete from public.request_updates where agent_id=$1", [
+        other.agent,
+      ]),
+    ).rejects.toThrow("append-only");
+    await as(target.auth);
+    await expect(command("create", create())).rejects.toThrow(
+      "workspace is unavailable",
+    );
+    await db.exec("reset role");
+    expect(
+      (await db.query("select id from auth.users where id=$1", [target.auth]))
+        .rows,
+    ).toEqual([{ id: target.auth }]);
+    expect(
+      (
+        await db.query("delete from auth.users where id=$1 returning id", [
+          target.auth,
+        ])
+      ).rows,
+    ).toEqual([{ id: target.auth }]);
+    expect(
+      (
+        await db.query(
+          "select auth_user_id from public.agent_erasure_holds where auth_user_id=$1",
+          [target.auth],
+        )
+      ).rows,
+    ).toHaveLength(0);
   });
 });

@@ -34,7 +34,7 @@ export const ui = {
   myClients: "My Clients",
   logIn: "Log in",
   privacy: "Privacy",
-  staffAccess: "Staff access",
+  staffLogin: "STC Staff / Sales Login",
   thisRecordCouldNotBeFound: "This record could not be found.",
   itMayBeUnavailableOrBelongTo:
     "It may be unavailable or belong to a different account.",

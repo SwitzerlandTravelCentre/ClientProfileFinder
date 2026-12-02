@@ -1,4 +1,26 @@
 import { test, expect } from "@playwright/test";
+test("denied draft persistence preserves preferences and lets Save be retried", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Storage full", "QuotaExceededError");
+    };
+  });
+  await page.goto("/");
+  const slider = page.getByRole("slider").first();
+  await slider.fill("80");
+  const save = page.getByRole("button", { name: "Save Client", exact: true });
+  await save.click();
+  await expect(
+    page.getByRole("alert").filter({
+      hasText: "Your browser could not keep this draft during sign-in.",
+    }),
+  ).toBeVisible();
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(save).toBeEnabled();
+  await expect(slider).toHaveValue("80");
+});
 test("balanced preferences, unknown toggle and bottom Save preserve the draft", async ({
   page,
 }) => {
@@ -13,8 +35,10 @@ test("balanced preferences, unknown toggle and bottom Save preserve the draft", 
       .getByRole("link", { name: "Privacy", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Staff access", exact: true }),
-  ).toHaveCount(0);
+    page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: "STC Staff / Sales Login", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByText("Use a client reference or alias.", { exact: false }),
   ).toHaveCount(0);
@@ -65,7 +89,9 @@ test("returning login has distinct text and protected routes require login", asy
   await page.goto("/");
   await page.getByRole("link", { name: "Log in", exact: true }).click();
   await expect(
-    page.getByRole("link", { name: "Staff access", exact: true }),
+    page
+      .getByRole("banner")
+      .getByRole("link", { name: "STC Staff / Sales Login", exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Log in", exact: true }),
@@ -73,10 +99,16 @@ test("returning login has distinct text and protected routes require login", asy
   await expect(
     page.getByText("Enter your email to save your client's preferences."),
   ).toHaveCount(0);
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "STC Staff / Sales Login", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/auth\?next=\/sales$/);
+  await expect(page.getByLabel("Your email")).toBeVisible();
   await page.goto("/agent/clients");
   await expect(page).toHaveURL(/\/auth/);
   await page.goto("/sales");
-  await expect(page).toHaveURL(/\/auth/);
+  await expect(page).toHaveURL(/\/auth\?next=\/sales$/);
 });
 test("OTP form accepts all eight digits and separates resend from change email", async ({
   page,

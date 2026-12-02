@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { answersSchema } from "@/lib/validation";
+import { readStored, removeStored, writeStored } from "@/lib/browser-storage";
+import type { Answers } from "../config/sliders";
 export const draftKey = "stc-client-draft-v1";
 export const draftSchema = z.object({
   version: z.literal(1),
@@ -19,4 +21,26 @@ export function readDraft(value: string | null, now = Date.now()) {
   } catch {
     return null;
   }
+}
+
+export function loadDraft() {
+  return readDraft(readStored("localStorage", draftKey));
+}
+
+export function storeDraft(key: string, answers: Answers) {
+  return writeStored(
+    "localStorage",
+    draftKey,
+    JSON.stringify({
+      version: 1,
+      expires: Date.now() + 7 * 86400000,
+      key,
+      action: "save_client_profile",
+      answers,
+    }),
+  );
+}
+
+export function clearDraft() {
+  removeStored("localStorage", draftKey);
 }

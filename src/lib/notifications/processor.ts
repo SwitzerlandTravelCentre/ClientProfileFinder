@@ -107,6 +107,7 @@ export async function processNotifications() {
                 : a.email,
             ...template,
           },
+          // The event survives worker leases/retries; changing this key can duplicate a delivery.
           { idempotencyKey: e.id },
         );
         if (result.error || !result.data)

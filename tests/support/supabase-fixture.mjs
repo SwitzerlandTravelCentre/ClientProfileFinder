@@ -235,6 +235,8 @@ async function handle(req, res) {
     }
     send({ error: "Unsupported fixture route" }, 404);
   } catch (error) {
+    if (error.code === "PT409")
+      return send({ message: error.message, code: error.code }, 409);
     send({ message: error.message, code: "FIXTURE" }, 400);
   }
 }

@@ -122,7 +122,7 @@ export default async function List({
             <select name="status" defaultValue={q.status ?? ""}>
               <option value="">{ui.allStatuses}</option>
               {Array.from(new Set(rows.map((r) => r.status))).map((s) => (
-                <option key={s}>
+                <option key={s} value={s}>
                   {requestStatuses[s as keyof typeof requestStatuses] ??
                     s.replaceAll("_", " ")}
                 </option>

@@ -25,6 +25,10 @@ export const content = {
   edit: "Edit Client",
   editPreferences: "Edit Preferences",
   emptyPreferences: "No preferences added yet.",
+  draftStorageUnavailable:
+    "Your browser could not keep this draft during sign-in. Allow browser storage and try again, or sign in and enter the preferences again.",
+  pendingDraftUnavailable:
+    "Your draft could not be restored. Add your preferences and save to create a client.",
   unknown: "Don't know",
   morePreferences: "More Preferences",
   lessPreferences: "Fewer Preferences",

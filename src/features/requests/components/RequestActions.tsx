@@ -20,6 +20,7 @@ export function RequestActions({ request: r }: { request: ClientRequest }) {
   if (["confirmed", "closed_without_booking"].includes(r.status))
     return <p>{content.closedRequest}</p>;
   function open(value: "update" | "note") {
+    // A new intent gets a new key; failed network retries within this form retain the existing key.
     key.current = crypto.randomUUID();
     setMode(value);
     setError("");

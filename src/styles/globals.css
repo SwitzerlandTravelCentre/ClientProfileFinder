@@ -50,9 +50,10 @@ main {
   flex: 1;
   padding-block: 2.75rem;
 }
-header {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+:is(header, footer) {
+  background: var(--color-inverse-surface);
+  color: var(--color-inverse-text);
+  --color-focus: var(--color-inverse-text);
 }
 header > nav,
 footer > div {
@@ -70,17 +71,21 @@ header a:not(.button):hover,
 footer a:hover {
   text-decoration: underline;
 }
-header nav,
 .brand-divider {
-  color: var(--color-muted);
+  color: var(--color-inverse-muted);
 }
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
 }
-.brand strong {
-  color: var(--color-text);
+header .secondary {
+  background: transparent;
+  border-color: var(--color-inverse-muted);
+  color: var(--color-inverse-text);
+}
+header .secondary:hover:not(:disabled) {
+  background: var(--color-text);
 }
 .brand-mark,
 .add-card > span {
@@ -94,12 +99,26 @@ header nav,
   font-size: 1.125rem;
 }
 footer {
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-muted);
+  color: var(--color-inverse-muted);
 }
 footer > div {
-  padding-block: 1.375rem;
+  padding-block: 0.625rem;
+}
+.footer-links {
+  column-gap: 1rem;
+  row-gap: 0;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.footer-links .staff-login {
+  font-size: 0.8125rem;
+  text-decoration: underline;
+}
+.footer-links a:hover {
+  color: var(--color-inverse-text);
 }
 .stack > * + * {
   margin-top: 1.25rem;

@@ -25,7 +25,7 @@ A label/order change should require only configuration plus a focused test. Addi
 
 Descriptions have independent configuration versions. Keep existing custom text until the agent explicitly refreshes it. The disclosure version is mirrored in the migration; legal wording changes require a new version and migration.
 
-The current neutral UI deliberately uses system fonts and no large external assets. Future Corporate Identity changes should begin with tokens and shared presentation components. Changes to layout do not require rewriting persistence or business rules.
+The palette follows the [Hagicode BMW Light preview](https://design.hagicode.com/previews/bmw/light): white content surfaces, dark header and footer, and blue interactive elements. The app uses system fonts and no large external assets. Start palette changes in `src/styles/tokens.css`. The small staff sign-in link in the root footer uses the existing Sales login route.
 
 No dormant scheduling/CRM/agency-sharing modules are present. Add approved features through new cohesive modules and refer to the migration path in ARCHITECTURE.md.
 

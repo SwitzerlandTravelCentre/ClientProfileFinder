@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Agent, Profile } from "@/domain/models";
 import { post } from "@/lib/http";
 import { track } from "@/lib/analytics";
+import { readStored, removeStored, writeStored } from "@/lib/browser-storage";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { content } from "@/config/content";
 import { contactIds, contactLabels } from "../config/options";
@@ -24,10 +25,9 @@ export function RequestForm({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const key = useRef("");
+  const storageKey = "stc-request-key-" + p.id;
   useEffect(() => {
-    const storage = "stc-request-key-" + p.id;
-    key.current = sessionStorage.getItem(storage) || crypto.randomUUID();
-    sessionStorage.setItem(storage, key.current);
+    key.current = "";
     track("request_started");
   }, [p.id]);
   return (
@@ -40,6 +40,11 @@ export function RequestForm({
         setError("");
         const f = new FormData(e.currentTarget);
         try {
+          if (!key.current) {
+            key.current =
+              readStored("sessionStorage", storageKey) || crypto.randomUUID();
+            writeStored("sessionStorage", storageKey, key.current);
+          }
           const { id } = await post("/api/agent", {
             action: "request",
             payload: {
@@ -53,7 +58,7 @@ export function RequestForm({
               phone: f.get("phone") ?? agent.phone ?? "",
             },
           });
-          sessionStorage.removeItem("stc-request-key-" + p.id);
+          removeStored("sessionStorage", storageKey);
           track("request_submitted");
           window.location.href = `/agent/clients/${p.id}/requests/${id}?sent=1`;
         } catch (e) {

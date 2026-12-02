@@ -52,8 +52,13 @@ export default async function RootLayout({
         <main id="main">{children}</main>
         <footer>
           <div className="actions">
-            <Link href="/privacy">{ui.privacy}</Link>
             <span>{content.footerTagline}</span>
+            <div className="actions footer-links">
+              <Link href="/privacy">{ui.privacy}</Link>
+              <Link className="staff-login" href="/auth?next=/sales">
+                {ui.staffLogin}
+              </Link>
+            </div>
           </div>
         </footer>
       </body>

@@ -1,6 +1,6 @@
 # Security model
 
-Use verified Supabase email OTP for travel agents and staff. No passwords, social login, traveller accounts or production authentication bypass exists. Six-digit OTP length/expiry and SMTP templates must be configured in Supabase. Email ownership does not establish professional accreditation.
+Use verified Supabase email OTP for travel agents and staff. No passwords, social login, traveller accounts or production authentication bypass exists. Email OTP is eight digits (`src/config/auth.ts`, `supabase/config.toml`); local expiry is one hour. Staff authenticator TOTP is six digits. Verify the hosted email length/expiry and SMTP templates independently. Email ownership does not establish professional accreditation.
 
 ## Authorisation
 
@@ -14,21 +14,25 @@ Staff access is bootstrapped through an authorised SQL administrator with `scrip
 
 Mutation Route Handlers enforce the configured same origin. Next.js SSR cookies and the proxy maintain verified Supabase sessions. Private responses are marked no-store. React renders free text as text; emails use plain text and do not interpolate raw HTML.
 
-Server Zod validation checks IDs, answer ranges, field lengths, request options, phone-only-on-call and timing. SQL constraints/RPC guards additionally enforce ownership, enums, ranges, immutability and references. Errors returned to clients omit SQL internals.
+Server Zod validation checks IDs, answer ranges, field lengths, request options and timing. Call-request phone validation runs in SQL after resolving the stored account phone fallback. Account phone input itself currently only has a length bound. SQL constraints/RPC guards additionally enforce ownership, enums, ranges, immutability and references. Mutation RPC errors are mapped to user-facing messages.
 
-CAPTCHA tokens are verified server-side with Cloudflare hostname checking. Rate limits use atomic PostgreSQL buckets, HMAC-protected identifiers and separate OTP-send, OTP-verify, MFA and authenticated-write limits. The database mutation function also limits direct authenticated RPC writes. Supabase Auth endpoints remain subject to Supabase's own rate limits: configure those independently because HTTP endpoints can be called directly.
+CAPTCHA tokens are verified server-side with Cloudflare hostname checking. HTTP rate limits use atomic PostgreSQL buckets, HMAC-protected identifiers and separate OTP-send, OTP-verify, MFA and authenticated-write limits. `agent_command` also limits direct authenticated RPC writes; `sales_command` has no equivalent SQL rate limit. Supabase Auth endpoints remain subject to Supabase's own rate limits: configure those independently because HTTP endpoints can be called directly. The browser can also invoke granted business RPCs directly; HTTP validation is not a substitute for SQL guards (see CR-03 in [CODE_REVIEW.md](CODE_REVIEW.md)).
 
 CAPTCHA omission and test email delivery are permitted only when APP_ENV=local, the configured app hostname is loopback and VERCEL is absent. Production requires explicit secrets and fails closed when missing. Do not set APP_ENV=local on shared deployments.
 
 ## Notification reliability
 
-Worker entry requires a constant-time comparison with CRON_SECRET. Claims have leases; concurrent workers use SKIP LOCKED. Delivery uses a stable Resend idempotency key. Retries stop before the provider's 24-hour deduplication window; older failed/ambiguous deliveries require operator reconciliation. Do not blindly resend uncertain deliveries after that window.
+Worker entry requires a constant-time comparison with CRON_SECRET. Claims have leases and concurrent workers use SKIP LOCKED. Delivery uses a stable Resend idempotency key. When a final attempt loses its lease, the worker marks the event as failed, clears its lease and flags it for manual reconciliation. Sales shows the flag and the RPC rejects retry. Check provider records before deciding whether a delivery is still needed. Automatic claims stop 23 hours after event creation.
 
 ## Data retention and deletion
 
 RETENTION_DAYS is an operational configuration value, default 730 in the example; it is a proposal pending privacy approval, not an automated deletion job. Archive is reversible and never deletes requests.
 
-For an approved deletion request: verify the requesting agent through the authenticated email; check legal retention obligations; take the authorised backup; identify all profiles through agent_id; remove their outbox events and activities; remove requests, opportunities and profiles; remove the agent account; remove the Auth identity last using Supabase administration. Perform dependent database deletes in a transaction. Document approval and completion outside deleted personal records. Staff identities need assignment reassignment before removal.
+Only an authorised database owner can run `public.erase_agent_workspace(agent_account_id, expected_auth_user_id)` through SQL. It checks the identity pair, removes the target workspace, outbox and history in one transaction, and preserves the append-only guard for every other workspace. Ordinary application roles and the service key have no execute grant. Staff identities require a separate plan for assignments, reviews and actor references.
+
+1. Verify the requesting agent, the approved retention and backup treatment, and both UUIDs. Pause and drain notification workers during the operation so an already claimed delivery cannot still be sent. A notification already delivered must be handled through the applicable downstream process.
+2. Run `SELECT public.erase_agent_workspace('<agent-account-uuid>'::uuid, '<auth-user-uuid>'::uuid);` in an authorised SQL transaction. Confirm the intended workspace was erased, then commit. The transaction leaves a private hold on that Auth identity so existing sessions cannot recreate the workspace while Auth removal is pending.
+3. After commit, hard-delete the same Auth identity through Supabase Auth administration. Deleting the Auth row clears the hold. If this step fails, resolve the Auth error and retry the Auth step. Document approval and completion outside the erased records.
 
 Do not execute irreversible deletion automatically or interpret an archive request as deletion. Define backup retention and downstream processor deletion alongside database deletion.
 

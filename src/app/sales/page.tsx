@@ -86,7 +86,12 @@ export default async function Sales() {
           .map((n) => (
             <p key={n.id}>
               {n.event_type} · {n.attempt_count}
-              {ui.attempts} <RetryNotification id={n.id} />
+              {ui.attempts}{" "}
+              {n.requires_reconciliation ? (
+                <span>Manual delivery reconciliation required.</span>
+              ) : (
+                <RetryNotification id={n.id} />
+              )}
             </p>
           ))}
         {!d.notifications.some((n) => n.delivery_status === "failed") && (

@@ -39,7 +39,9 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(page.getByText("No requests yet.")).toBeVisible();
   const clientUrl = page.url();
   await expect(
-    page.getByRole("link", { name: "Staff access", exact: true }),
+    page
+      .getByRole("banner")
+      .getByRole("link", { name: "STC Staff / Sales Login", exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Edit Client", exact: true }),
@@ -268,13 +270,28 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await request.post("http://127.0.0.1:54329/_test/staff", {
     data: { email: staffEmail },
   });
-  await page.goto("/auth?next=/sales");
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "STC Staff / Sales Login", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/auth\?next=\/sales$/);
   await login(staffEmail);
   await expect(page).toHaveURL(/\/sales$/);
   await expect(
     page.getByRole("heading", { name: "Sales Overview", exact: true }),
   ).toBeVisible();
   const reqId = requestUrl.split("/").at(-1);
+  await page.goto("/sales/requests");
+  const statusFilter = page.getByRole("combobox", {
+    name: "Status",
+    exact: true,
+  });
+  await statusFilter.selectOption({ label: "Request received" });
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]status=new(?:&|$)/);
+  await expect(
+    page.getByRole("link", { name: new RegExp(number) }),
+  ).toBeVisible();
   await page.goto("/sales/requests/" + reqId);
   await expect(
     page.getByRole("heading", { name: number, exact: true }),
@@ -292,6 +309,11 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     page.getByText("Request received", { exact: true }).first(),
   ).toBeVisible();
   await expect(page.getByText("Reviewed", { exact: true })).toHaveCount(2);
+  const staleEditor = await page.context().newPage();
+  await staleEditor.goto(page.url());
+  await staleEditor
+    .getByLabel("Internal note", { exact: true })
+    .fill("Stale note");
   await page
     .getByRole("combobox", { name: "Status", exact: true })
     .selectOption("confirmed");
@@ -302,6 +324,20 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(
     page.getByText("Journey confirmed", { exact: true }).first(),
   ).toBeVisible();
+  await staleEditor
+    .getByRole("button", { name: "Save Changes", exact: true })
+    .click();
+  await expect(
+    staleEditor
+      .getByRole("alert")
+      .filter({ hasText: "This record changed. Reload before saving." }),
+  ).toBeVisible();
+  await staleEditor.close();
+  await page.reload();
+  await expect(
+    page.getByText("Journey confirmed", { exact: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByText("Stale note", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(page).toHaveURL("http://localhost:3000/");
   await expect(
@@ -345,6 +381,16 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page).toHaveURL(/\/agent\/clients\/[a-f0-9-]{36}$/);
   const clientUrl = page.url();
+  // Authenticated saves and request submissions must work without either storage area.
+  await page.addInitScript(() => {
+    for (const name of ["localStorage", "sessionStorage"])
+      Object.defineProperty(window, name, {
+        get: () => {
+          throw new DOMException("Storage unavailable", "SecurityError");
+        },
+      });
+  });
+  await page.reload();
   await page
     .getByRole("link", { name: "Start Travel Request", exact: true })
     .click();
@@ -463,7 +509,9 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
     page.getByRole("link", { name: "Open Client", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Staff access", exact: true }),
+    page
+      .getByRole("banner")
+      .getByRole("link", { name: "STC Staff / Sales Login", exact: true }),
   ).toHaveCount(0);
   expect(
     await page.evaluate(

@@ -2,6 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { requireAgent } from "@/lib/auth/session";
 import type { Profile, Agent, ClientRequest, Activity } from "@/domain/models";
+// Match authenticated column grants: select("*") would include private assignment fields and fail.
 export const requestColumns =
   "request_number,original_submission,changes_pending_review,last_agent_update_at,last_reviewed_at,agent_update_version,id,client_profile_id,request_type,input_method,title,message,travel_timing_type,travel_timing_details,traveller_count_category,contact_method,contact_phone,submitted_profile_snapshot,submitted_description_snapshot,submitted_profile_version,status,created_at,updated_at";
 export async function getAgentWorkspace() {

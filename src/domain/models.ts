@@ -65,6 +65,7 @@ export interface ClientRequest {
 }
 export interface Opportunity {
   id: string;
+  sales_revision: number;
   client_profile_id: string;
   status: string;
   assigned_staff_id: string | null;
@@ -97,6 +98,7 @@ export interface Notification {
   event_type: string;
   delivery_status: string;
   attempt_count: number;
+  requires_reconciliation: boolean;
   created_at: string;
 }
 export interface RequestUpdate {
@@ -120,6 +122,7 @@ export interface SalesData {
   agents: Agent[];
   profiles: Profile[];
   requests: (ClientRequest & {
+    sales_revision: number;
     assigned_staff_id: string | null;
     last_reviewed_by: string | null;
   })[];

@@ -81,6 +81,7 @@ export const requestSchema = z
     message: z.string().trim().max(3000),
     ...timingFields,
     contact: z.enum(contactIds),
+    // SQL validates call requests after resolving an empty value against the stored account phone.
     phone: z.string().trim().max(50).default(""),
   })
   .superRefine(validateTiming);
