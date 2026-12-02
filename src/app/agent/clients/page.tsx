@@ -6,10 +6,13 @@ export default async function Clients() {
   const { profiles, requests, activity } = await getAgentWorkspace();
   return (
     <div className="stack">
-      <div className="actions">
-        <h1>{content.workspace}</h1>
+      <div className="actions page-heading">
+        <div>
+          <h1>{content.workspace}</h1>
+          <p>{content.workspaceIntro}</p>
+        </div>
         <Link href="/agent/clients/new" className="button">
-          {content.add}
+          <span aria-hidden="true">+</span> {content.add}
         </Link>
       </div>
       <ClientList profiles={profiles} requests={requests} activity={activity} />

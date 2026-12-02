@@ -9,8 +9,9 @@ export default async function New({
   const p = await searchParams;
   return (
     <>
-      <Link href="/agent/clients">{content.back}</Link>
-      <h1>{content.headline}</h1>
+      <Link className="back-link" href="/agent/clients">
+        {content.back}
+      </Link>
       <Finder
         authenticated
         resume={p.resume === "1"}

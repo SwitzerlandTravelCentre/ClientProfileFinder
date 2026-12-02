@@ -49,10 +49,17 @@ export function ClientList({
   return (
     <>
       <div className="actions filters">
-        <label>
-          {ui.search}
-          <input value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="client-search">
+          <span className="sr-only">{ui.search}</span>
+          <input
+            placeholder={content.searchClients}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
         </label>
+        <p className="muted">
+          {filtered.length} {filtered.length === 1 ? "client" : "clients"}
+        </p>
         <label>
           {ui.status}
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -71,38 +78,49 @@ export function ClientList({
           const r = rs[0];
           const base = "/agent/clients/" + p.id;
           return (
-            <article className="card stack" key={p.id}>
-              <h2>
-                <Link href={base}>{p.display_name}</Link>
-              </h2>
+            <article className="card client-card" key={p.id}>
+              <div className="actions client-card-heading">
+                <h2>
+                  <Link href={base}>{p.display_name}</Link>
+                </h2>
+                <span className={r ? "badge" : "badge neutral"}>
+                  {r ? requestStatuses[r.status] : ui.noRequestYet}
+                </span>
+              </div>
               {r ? (
                 <>
-                  <p>
-                    {r.request_number}
+                  <dl>
+                    <dt>{ui.reference}</dt>
+                    <dd>
+                      <code>{r.request_number}</code>
+                    </dd>
                     {r.travel_timing_type !== "unsure" && (
                       <>
-                        {" "}
-                        ·{" "}
-                        {timingText(
-                          r.travel_timing_type,
-                          r.travel_timing_details,
-                        )}
+                        <dt>Travel</dt>
+                        <dd>
+                          {timingText(
+                            r.travel_timing_type,
+                            r.travel_timing_details,
+                          )}
+                        </dd>
                       </>
                     )}
-                  </p>
-                  {r.traveller_count_category !== "unsure" && (
-                    <p>
-                      {travellerText(r.traveller_count_category)}
-                      {ui.travellers}
-                    </p>
-                  )}
-                  <p className="badge">{requestStatuses[r.status]}</p>
+                    {r.traveller_count_category !== "unsure" && (
+                      <>
+                        <dt>Travellers</dt>
+                        <dd>
+                          {travellerText(r.traveller_count_category)}
+                          {ui.travellers}
+                        </dd>
+                      </>
+                    )}
+                  </dl>
                   {r.changes_pending_review && <p>{content.pendingReview}</p>}
                 </>
               ) : (
-                <p>{ui.noRequestYet}</p>
+                <p className="muted">{content.savedPreferences}</p>
               )}
-              <div className="actions">
+              <div className="actions card-actions">
                 {r ? (
                   <Link href={base + "/requests/" + r.id}>
                     {ui.viewRequestDetails}
@@ -121,6 +139,12 @@ export function ClientList({
             </article>
           );
         })}
+        {!q && status === "active" && (
+          <Link className="add-card" href="/agent/clients/new">
+            <span aria-hidden="true">+</span>
+            {content.addClientTile}
+          </Link>
+        )}
       </div>
       {!filtered.length && <p>{ui.noClientsFound}</p>}
     </>

@@ -1,5 +1,5 @@
 "use client";
-import { memo, useState } from "react";
+import { memo, useState, type CSSProperties } from "react";
 import { sliders, isKnown, type Answers } from "../config/sliders";
 import { content } from "@/config/content";
 import { track } from "@/lib/analytics";
@@ -15,12 +15,20 @@ const Slider = memo(function Slider({
   onChange: (id: string, value: number, isUnknown: boolean) => void;
 }) {
   const s = sliders.find((s) => s.id === id)!;
+  const selection = value < 35 ? "left" : value > 65 ? "right" : "balanced";
   return (
-    <div className="card">
-      <label htmlFor={id}>{s.label}</label>
+    <div className="card slider-card">
+      <div className="actions slider-heading">
+        <label htmlFor={id}>{s.label}</label>
+        {!isUnknown && selection === "balanced" && (
+          <small className="muted">{content.balanced}</small>
+        )}
+      </div>
       <div className="slider-labels">
-        <span>{s.left}</span>
-        <span>{s.right}</span>
+        <span data-selected={!isUnknown && selection === "left"}>{s.left}</span>
+        <span data-selected={!isUnknown && selection === "right"}>
+          {s.right}
+        </span>
       </div>
       <input
         id={id}
@@ -29,14 +37,15 @@ const Slider = memo(function Slider({
         max="100"
         value={value}
         disabled={isUnknown}
+        style={{ "--range-fill": `${value}%` } as CSSProperties}
         aria-valuetext={
           isUnknown
             ? content.unknown
-            : value < 35
+            : selection === "left"
               ? s.left
-              : value > 65
+              : selection === "right"
                 ? s.right
-                : "Balanced"
+                : content.balanced
         }
         onChange={(e) => onChange(id, Number(e.target.value), false)}
       />
@@ -83,6 +92,7 @@ export function Sliders({
           setExpanded(!expanded);
         }}
       >
+        <span aria-hidden="true">{expanded ? "−" : "+"}</span>
         {expanded ? content.lessPreferences : content.morePreferences}
       </button>
     </div>

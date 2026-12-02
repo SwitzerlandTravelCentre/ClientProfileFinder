@@ -24,8 +24,15 @@ export default async function RootLayout({
         </a>
         <header>
           <nav className="actions" aria-label={ui.mainNavigation}>
-            <Link href="/">
-              <strong>{content.brand}</strong>
+            <Link className="brand" href="/" aria-label={content.brand}>
+              <span className="brand-mark" aria-hidden="true">
+                +
+              </span>
+              <strong>STC Signature</strong>
+              <span className="brand-divider" aria-hidden="true">
+                /
+              </span>
+              <span>Client Finder</span>
             </Link>
             <div className="actions">
               {user ? (
@@ -44,7 +51,10 @@ export default async function RootLayout({
         </header>
         <main id="main">{children}</main>
         <footer>
-          <Link href="/privacy">{ui.privacy}</Link>
+          <div className="actions">
+            <Link href="/privacy">{ui.privacy}</Link>
+            <span>{content.footerTagline}</span>
+          </div>
         </footer>
       </body>
     </html>

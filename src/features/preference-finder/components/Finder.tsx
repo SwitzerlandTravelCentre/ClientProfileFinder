@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Sliders } from "./Sliders";
 import {
   defaultAnswers,
+  isKnown,
   normalizeAnswers,
+  sliders,
   type Answers,
 } from "../config/sliders";
 import { readDraft, draftKey } from "../services/draft";
@@ -131,16 +133,42 @@ export function Finder({
       cancelled = true;
     };
   }, [resume, authenticated]);
+  const enabled = sliders.filter((slider) => slider.enabled);
+  const answered = enabled.filter((slider) =>
+    isKnown(answers[slider.id]),
+  ).length;
   return (
-    <fieldset className="stack finder-controls" disabled={!ready || busy}>
-      <Sliders answers={answers} onChange={change} />
-      <FormStatus error={error} />
-      <button disabled={busy} onClick={save}>
-        {busy ? "Saving…" : content.save}
-      </button>
-      <p className="muted">
-        {content.invitation} <a href="/privacy">{ui.privacy}</a>
-      </p>
-    </fieldset>
+    <>
+      <div className="actions page-heading">
+        <div>
+          <h1>{content.headline}</h1>
+          <p>{content.intro}</p>
+        </div>
+        <div className="answer-progress">
+          <div className="actions">
+            <span className="muted">{content.answered}</span>
+            <span>
+              {answered} of {enabled.length}
+            </span>
+          </div>
+          <progress
+            aria-label={content.answered}
+            value={answered}
+            max={enabled.length}
+          />
+        </div>
+      </div>
+      <fieldset className="stack finder-controls" disabled={!ready || busy}>
+        <Sliders answers={answers} onChange={change} />
+        <FormStatus error={error} />
+        <div className="card actions save-bar">
+          <p className="muted">{content.invitation}</p>
+          <a href="/privacy">{ui.privacy}</a>
+          <button disabled={busy} onClick={save}>
+            {busy ? "Saving…" : content.save}
+          </button>
+        </div>
+      </fieldset>
+    </>
   );
 }

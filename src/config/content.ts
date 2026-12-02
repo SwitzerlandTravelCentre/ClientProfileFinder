@@ -2,12 +2,21 @@ export const content = {
   brand: "STC Signature · Client Finder",
   headline: "What does your client love?",
   intro: "Move the sliders to show us your client's travel preferences.",
+  answered: "Answered",
+  balanced: "Balanced",
   invitation:
     "Your details stay with STC Signature. We contact you, not your client.",
   disclosureVersion: "2026-12-v2",
   privacy:
     "Use a client reference or alias. Only share information you are authorised to share. Please avoid sensitive information and traveller contact details.",
   workspace: "My Clients",
+  workspaceIntro:
+    "Create client profiles and send travel requests for journeys across Switzerland.",
+  searchClients: "Search by client name or reference",
+  addClientTile: "Add a new client",
+  savedPreferences:
+    "Preferences saved. Send a request when your client is ready to plan their journey.",
+  footerTagline: "STC Signature · Curated journeys in Switzerland",
   save: "Save Client",
   add: "Add Client",
   send: "Send Request",
