@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { memo, useState } from "react";
 import { sliders, isKnown, type Answers } from "../config/sliders";
 import { content } from "@/config/content";
@@ -18,6 +19,14 @@ const Slider = memo(function Slider({
   const selection = value < 35 ? "left" : value > 65 ? "right" : "balanced";
   return (
     <div className="card slider-card">
+      <Image
+        className="slider-image"
+        src={`/sliders/${id}.webp`}
+        alt=""
+        width={1200}
+        height={400}
+        sizes="(max-width: 639px) 100vw, (max-width: 959px) 50vw, 33vw"
+      />
       <div className="actions slider-heading">
         <label htmlFor={id}>{s.label}</label>
         {!isUnknown && selection === "balanced" && (
