@@ -1,0 +1,136 @@
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  min-height: var(--control-size);
+}
+.secondary {
+  background: var(--color-surface);
+  border-color: var(--color-field-border);
+  color: var(--color-text);
+}
+:is(button, .button):hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+:is(button, .button).secondary:hover:not(:disabled) {
+  background: var(--color-neutral);
+  border-color: var(--color-primary);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+:root {
+  accent-color: var(--color-primary);
+}
+input:not([type="checkbox"], [type="radio"], [type="range"]),
+select,
+textarea {
+  width: 100%;
+  min-height: var(--control-size);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-field-border);
+  font: inherit;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+input::placeholder {
+  color: var(--color-muted);
+}
+input[type="checkbox"] {
+  margin-right: 0.5rem;
+}
+input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: var(--control-size);
+}
+.slider-card input[type="range"] {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.slider-card input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  border-radius: 1rem;
+  background: linear-gradient(
+    to right,
+    var(--color-primary) var(--range-fill),
+    var(--color-border) var(--range-fill)
+  );
+}
+.slider-card input[type="range"]::-moz-range-track {
+  height: 0.375rem;
+  background: linear-gradient(
+    to right,
+    var(--color-primary) var(--range-fill),
+    var(--color-border) var(--range-fill)
+  );
+}
+.slider-card input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -5px;
+  width: var(--space-2);
+  height: var(--space-2);
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+}
+.slider-card input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--space-2);
+  height: var(--space-2);
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+}
+input[type="range"]:disabled {
+  opacity: 0.4;
+}
+textarea {
+  min-height: 8rem;
+}
+label {
+  display: block;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+label > input:not([type="checkbox"], [type="radio"]),
+label > select,
+label > textarea {
+  margin-top: var(--space-1);
+}
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.card {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+@media (min-width: 48rem) {
+  .card {
+    padding: var(--space-3);
+  }
+}
+:is(.notice, .error) {
+  border-left: 4px solid var(--color-primary);
+  padding: var(--space-2);
+  background: var(--color-neutral);
+}
+.error {
+  font-weight: 600;
+}
+span.error {
+  display: block;
+  margin-top: var(--space-1);
+}

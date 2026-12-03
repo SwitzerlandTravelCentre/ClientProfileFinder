@@ -1,0 +1,32 @@
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-text: #000000;
+  --color-muted: #595959;
+  --color-primary: #000000;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #303030;
+  --color-border: #dedede;
+  --color-field-border: #767676;
+  --color-neutral: #f5f5f5;
+  --font-body: system-ui, sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  --font-display: clamp(2rem, 5vw, 3rem);
+  --font-heading: clamp(1.5rem, 3.5vw, 2rem);
+  --font-detail: 0.8125rem;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 2.5rem;
+  --space-6: 3rem;
+  --page-width: 72rem;
+  --page-gutter: var(--space-2);
+  --control-size: 2.75rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --page-gutter: var(--space-3);
+  }
+}
