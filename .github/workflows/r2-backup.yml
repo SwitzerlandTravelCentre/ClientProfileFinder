@@ -21,7 +21,14 @@ jobs:
         if: ${{ !inputs.storage_test }}
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y age postgresql-client
+          sudo apt-get install -y ca-certificates curl
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          printf "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main\\n" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client-17
+          curl --fail --location --silent --show-error https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz | tar -xz -C "$RUNNER_TEMP"
+          sudo install "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-plugin-pq" /usr/local/bin/
       - name: Encrypt database snapshot
         if: ${{ !inputs.storage_test }}
         env:
@@ -72,5 +79,7 @@ jobs:
           test "$local_hash" = "$remote_hash"
           printf '%s upload verified\n' "$(date -u +%FT%TZ)" >> "${logs[0]}"
           aws s3 cp "${logs[0]}" "$dest/backup.log" --only-show-errors
+
+
 
 
