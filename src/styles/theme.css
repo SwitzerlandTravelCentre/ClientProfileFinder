@@ -108,13 +108,14 @@ label > textarea {
   outline-offset: 2px;
 }
 .card {
-  padding: var(--space-2);
+  --card-padding: var(--space-2);
+  padding: var(--card-padding);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 @media (min-width: 48rem) {
   .card {
-    padding: var(--space-3);
+    --card-padding: var(--space-3);
   }
 }
 :is(.notice, .error) {
