@@ -1,5 +1,5 @@
 "use client";
-import { memo, useState, type CSSProperties } from "react";
+import { memo, useState } from "react";
 import { sliders, isKnown, type Answers } from "../config/sliders";
 import { content } from "@/config/content";
 import { track } from "@/lib/analytics";
@@ -37,7 +37,6 @@ const Slider = memo(function Slider({
         max="100"
         value={value}
         disabled={isUnknown}
-        style={{ "--range-fill": `${value}%` } as CSSProperties}
         aria-valuetext={
           isUnknown
             ? content.unknown
