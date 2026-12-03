@@ -1,0 +1,74 @@
+name: Nightly R2 backup
+on:
+  workflow_dispatch:
+    inputs:
+      storage_test:
+        description: Test R2 upload and download using synthetic data only
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 2 * * *"
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production-backup
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install backup tools
+        if: ${{ !inputs.storage_test }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age postgresql-client-17
+      - name: Encrypt database snapshot
+        if: ${{ !inputs.storage_test }}
+        env:
+          PGHOST: ${{ secrets.BACKUP_PGHOST }}
+          PGPORT: ${{ vars.BACKUP_PGPORT || '5432' }}
+          PGUSER: ${{ secrets.BACKUP_PGUSER }}
+          PGPASSWORD: ${{ secrets.BACKUP_PGPASSWORD }}
+          PG_CA_CERT: ${{ secrets.BACKUP_PG_CA_CERT }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${PGHOST:?}" "${PGUSER:?}" "${PGPASSWORD:?}" "${PG_CA_CERT:?}"
+          export PATH="/usr/lib/postgresql/17/bin:$PATH"
+          export BACKUP_DIR="$RUNNER_TEMP/archive" BACKUP_LOG_DIR="$RUNNER_TEMP/backup-logs"
+          mkdir "$BACKUP_DIR" "$BACKUP_LOG_DIR"
+          export PGSERVICE=source PGSERVICEFILE="$RUNNER_TEMP/pg_service.conf"
+          printf '%s\n' "$PG_CA_CERT" > "$RUNNER_TEMP/source.crt"
+          printf '[source]\ndbname=postgres\nsslmode=verify-full\nsslrootcert=%s/source.crt\n' "$RUNNER_TEMP" > "$PGSERVICEFILE"
+          bash scripts/backup.sh
+      - name: Create synthetic storage probe
+        if: ${{ inputs.storage_test }}
+        run: |
+          mkdir "$RUNNER_TEMP/archive" "$RUNNER_TEMP/backup-logs"
+          printf 'Synthetic R2 storage probe %s\n' "$GITHUB_RUN_ID" > "$RUNNER_TEMP/archive/probe.txt"
+          printf 'Storage probe started\n' > "$RUNNER_TEMP/backup-logs/backup-probe"
+      - name: Upload and verify archive or storage probe
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          STORAGE_TEST: ${{ inputs.storage_test }}
+          AWS_ENDPOINT_URL_S3: https://c9475927c3ddb2cf6fc568c7dd6a669a.r2.cloudflarestorage.com
+        run: |
+          set -euo pipefail
+          dest="s3://stc-clientprofilefinder-backups/nightly/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          archives=("$RUNNER_TEMP"/archive/*.dump.age)
+          object=snapshot.dump.age
+          if [[ "$STORAGE_TEST" == "true" ]]; then
+            dest="s3://stc-clientprofilefinder-backups/storage-tests/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            archives=("$RUNNER_TEMP/archive/probe.txt")
+            object=probe.txt
+          fi
+          logs=("$RUNNER_TEMP"/backup-logs/backup-*)
+          aws s3 cp "${archives[0]}" "$dest/$object" --only-show-errors
+          remote_hash=$(aws s3 cp "$dest/$object" - --only-show-errors | sha256sum)
+          local_hash=$(sha256sum < "${archives[0]}")
+          test "$local_hash" = "$remote_hash"
+          printf '%s upload verified\n' "$(date -u +%FT%TZ)" >> "${logs[0]}"
+          aws s3 cp "${logs[0]}" "$dest/backup.log" --only-show-errors
