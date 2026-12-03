@@ -30,7 +30,7 @@ jobs:
           PGUSER: ${{ secrets.BACKUP_PGUSER }}
           PGPASSWORD: ${{ secrets.BACKUP_PGPASSWORD }}
           PG_CA_CERT: ${{ secrets.BACKUP_PG_CA_CERT }}
-          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
         run: |
           set -euo pipefail
           umask 077
@@ -72,3 +72,4 @@ jobs:
           test "$local_hash" = "$remote_hash"
           printf '%s upload verified\n' "$(date -u +%FT%TZ)" >> "${logs[0]}"
           aws s3 cp "${logs[0]}" "$dest/backup.log" --only-show-errors
+
