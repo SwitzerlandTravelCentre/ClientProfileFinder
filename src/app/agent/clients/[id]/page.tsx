@@ -1,3 +1,4 @@
+import { ClientSavedNotice } from "@/features/client-profiles/components/ClientSavedNotice";
 import { ui } from "@/config/ui";
 import Link from "next/link";
 import {
@@ -23,6 +24,7 @@ export default async function ProfilePage({
   return (
     <div className="stack">
       <Link href="/agent/clients">{content.back}</Link>
+      <ClientSavedNotice key={id} />
       <div className="client-heading">
         <h1>{p.display_name}</h1>
         <Link

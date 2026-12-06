@@ -36,7 +36,16 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(
     page.getByRole("heading", { name: "Client 1", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("No requests yet.")).toBeVisible();
+  const saved = page.getByRole("status").filter({ hasText: "Client saved" });
+  await expect(saved).toContainText(
+    "You can start a travel request now or come back later.",
+  );
+  await expect(page.getByText("No request yet", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Client 1", exact: true }),
+  ).toBeVisible();
+  await expect(saved).toHaveCount(0);
   const clientUrl = page.url();
   await expect(
     page
@@ -47,7 +56,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     page.getByRole("link", { name: "Edit Client", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Talk to Us", exact: true }),
+    page.getByRole("link", { name: "Talk to us", exact: true }),
   ).toHaveAttribute("href", /type=consultation$/);
   expect(
     await page
@@ -449,7 +458,7 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
   ).toHaveCount(1);
   await page.getByRole("link", { name: "Client 1", exact: true }).click();
   await expect(page).toHaveURL(clientUrl);
-  await page.getByRole("link", { name: "Talk to Us", exact: true }).click();
+  await page.getByRole("link", { name: "Talk to us", exact: true }).click();
   await expect(page).toHaveURL(/type=consultation$/);
   await page
     .getByLabel("When would your client like to travel?", { exact: true })
@@ -561,4 +570,36 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
   await expect(
     noRequest.getByRole("link", { name: "Start Travel Request", exact: true }),
   ).toHaveCount(0);
+});
+test("Start Travel Request preserves preferences through login and while signed in", async ({
+  page,
+  request,
+}) => {
+  const email = "finder-" + crypto.randomUUID() + "@example.test";
+  for (const signedIn of [false, true]) {
+    await page.goto("/");
+    await page.getByRole("slider").first().fill("80");
+    await page.getByRole("checkbox", { name: "Not sure yet" }).nth(1).check();
+    await page.getByRole("button", { name: "Start Travel Request" }).click();
+    if (!signedIn) {
+      await page.getByLabel("Your email").fill(email);
+      await page.getByRole("button", { name: "Send Login Code" }).click();
+      await expect(
+        page.getByLabel("Login code", { exact: true }),
+      ).toBeVisible();
+      const code = await request.get(
+        "http://127.0.0.1:54329/_test/code?email=" + encodeURIComponent(email),
+      );
+      await page
+        .getByLabel("Login code", { exact: true })
+        .fill((await code.json()).code);
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+    }
+    await expect(page).toHaveURL(
+      /\/agent\/clients\/[a-f0-9-]{36}\/requests\/new$/,
+    );
+    await page.goto(page.url().replace("/requests/new", "/edit"));
+    await expect(page.getByRole("slider").first()).toHaveValue("80");
+    await expect(page.getByRole("slider").nth(1)).toBeDisabled();
+  }
 });
