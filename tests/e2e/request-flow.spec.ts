@@ -53,7 +53,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
       .getByRole("link", { name: "STC Staff / Sales Login", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Edit Client", exact: true }),
+    page.getByRole("link", { name: "Edit Preferences", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Talk to us", exact: true }),
@@ -67,7 +67,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
         )!;
         return Boolean(
           preferences.compareDocumentPosition(el) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
+          Node.DOCUMENT_POSITION_PRECEDING,
         );
       }),
   ).toBe(true);
@@ -547,7 +547,9 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
     .selectOption("active");
   await expect(page.getByRole("article")).toHaveCount(2);
   await noRequest.getByRole("link", { name: "Client 2", exact: true }).click();
-  await page.getByRole("link", { name: "Edit Client", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Edit Preferences", exact: true })
+    .click();
   await page.getByText("Manage Client", { exact: true }).click();
   const clientStatus = page.getByRole("combobox", {
     name: "Client status",
