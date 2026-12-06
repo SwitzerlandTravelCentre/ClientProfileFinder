@@ -37,7 +37,7 @@ export default async function ProfilePage({
   const requests = await getClientRequests(id);
   const base = "/agent/clients/" + id;
   return (
-    <div className={styles.detail}>
+    <div className={`narrow ${styles.detail}`}>
       <Link
         className={styles.back}
         href="/agent/clients"
