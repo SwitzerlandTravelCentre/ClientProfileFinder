@@ -46,16 +46,15 @@ test("balanced preferences, unknown toggle and bottom Save preserve the draft", 
   const included = page.getByRole("progressbar", {
     name: "Included in profile",
   });
-  await expect(included).toHaveAttribute("value", "10");
-  await expect(first).toHaveAttribute("aria-valuetext", "Balanced");
+  await expect(included).toHaveCount(0);
+  await expect(first).toHaveAttribute("aria-valuetext", "A bit of both");
   await first.fill("80");
-  await page.getByRole("checkbox", { name: "Don't know" }).first().check();
+  await page.getByRole("checkbox", { name: "Not sure yet" }).first().check();
   await expect(first).toBeDisabled();
-  await expect(included).toHaveAttribute("value", "9");
+  await expect(first).toHaveAttribute("aria-valuetext", "Not sure yet");
   await expect(first).toHaveValue("80");
-  await page.getByRole("checkbox", { name: "Don't know" }).first().uncheck();
+  await page.getByRole("checkbox", { name: "Not sure yet" }).first().uncheck();
   await expect(first).toBeEnabled();
-  await expect(included).toHaveAttribute("value", "10");
   await expect(first).toHaveValue("80");
   await page
     .getByRole("button", { name: "More Preferences", exact: true })
@@ -63,7 +62,9 @@ test("balanced preferences, unknown toggle and bottom Save preserve the draft", 
   await expect(page.getByRole("slider")).toHaveCount(10);
   const save = page.getByRole("button", { name: "Save Client", exact: true });
   await expect(save).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /Request/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Start Travel Request" }),
+  ).toBeVisible();
   expect(
     await save.evaluate((el) => {
       const sliders = document.querySelectorAll('input[type="range"]');

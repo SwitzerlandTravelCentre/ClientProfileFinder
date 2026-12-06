@@ -4,16 +4,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Sliders } from "./Sliders";
 import {
   defaultAnswers,
-  isKnown,
   normalizeAnswers,
-  sliders,
   type Answers,
 } from "../config/sliders";
-import { clearDraft, loadDraft, storeDraft } from "../services/draft";
+import {
+  clearDraft,
+  loadDraft,
+  storeDraft,
+  type DraftAction,
+} from "../services/draft";
 import { content } from "@/config/content";
 import { post } from "@/lib/http";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { track } from "@/lib/analytics";
+function destination(id: string, action: DraftAction) {
+  const profile = "/agent/clients/" + id;
+  return action === "create_client_request"
+    ? profile + "/requests/new"
+    : profile + "#client-saved";
+}
+
 export function Finder({
   authenticated = false,
   resume = false,
@@ -54,14 +64,14 @@ export function Finder({
       payload: {
         key: draft.key,
         answers: draft.answers,
-        source: "save_client_profile",
+        source: draft.action,
         disclosure: true,
       },
     })
       .then(({ id }) => {
         if (cancelled) return;
         clearDraft();
-        window.location.replace("/agent/clients/" + id);
+        window.location.replace(destination(id, draft.action));
       })
       .catch((e: Error) => {
         if (cancelled) return;
@@ -85,13 +95,12 @@ export function Finder({
     },
     [],
   );
-  async function save() {
-    const action = "save_client_profile";
+  async function save(action: DraftAction) {
     setBusy(true);
     setError("");
     track("save_clicked");
     try {
-      const draftStored = storeDraft(key.current, answers);
+      const draftStored = storeDraft(key.current, answers, action);
       if (!authenticated) {
         if (!draftStored) throw new Error(content.draftStorageUnavailable);
         window.location.href = "/auth?pending=1";
@@ -108,16 +117,12 @@ export function Finder({
       });
       track("profile_saved");
       clearDraft();
-      window.location.href = "/agent/clients/" + id;
+      window.location.href = destination(id, action);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
     }
   }
-  const enabled = sliders.filter((slider) => slider.enabled);
-  const included = enabled.filter((slider) =>
-    isKnown(answers[slider.id]),
-  ).length;
   return (
     <>
       <div className="actions page-heading">
@@ -125,28 +130,25 @@ export function Finder({
           <h1>{content.headline}</h1>
           <p>{content.intro}</p>
         </div>
-        <div className="answer-progress">
-          <div className="actions">
-            <span className="muted">{content.includedPreferences}</span>
-            <span>
-              {included} of {enabled.length}
-            </span>
-          </div>
-          <progress
-            aria-label={content.includedPreferences}
-            value={included}
-            max={enabled.length}
-          />
-        </div>
       </div>
       <fieldset className="stack finder-controls" disabled={!ready || busy}>
-        <Sliders answers={answers} onChange={change} />
+        <Sliders
+          labels={content.finderLabels}
+          answers={answers}
+          onChange={change}
+        />
         <FormStatus error={error} />
         <div className="card actions save-bar">
           <p className="muted">{content.invitation}</p>
           <a href="/privacy">{ui.privacy}</a>
-          <button disabled={busy} onClick={save}>
+          <button disabled={busy} onClick={() => save("save_client_profile")}>
             {busy ? "Saving…" : content.save}
+          </button>
+          <button
+            className="secondary"
+            onClick={() => save("create_client_request")}
+          >
+            {content.startRequest}
           </button>
         </div>
       </fieldset>

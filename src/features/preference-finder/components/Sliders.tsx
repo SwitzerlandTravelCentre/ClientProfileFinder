@@ -5,11 +5,13 @@ import { sliders, isKnown, type Answers } from "../config/sliders";
 import { content } from "@/config/content";
 import { track } from "@/lib/analytics";
 const Slider = memo(function Slider({
+  labels,
   id,
   value,
   isUnknown,
   onChange,
 }: {
+  labels: typeof content.finderLabels;
   id: string;
   value: number;
   isUnknown: boolean;
@@ -30,7 +32,7 @@ const Slider = memo(function Slider({
       <div className="actions slider-heading">
         <label htmlFor={id}>{s.label}</label>
         {!isUnknown && selection === "balanced" && (
-          <small className="muted">{content.balanced}</small>
+          <small className="muted">{labels.balanced}</small>
         )}
       </div>
       <div className="slider-labels">
@@ -48,12 +50,12 @@ const Slider = memo(function Slider({
         disabled={isUnknown}
         aria-valuetext={
           isUnknown
-            ? content.unknown
+            ? labels.unknown
             : selection === "left"
               ? s.left
               : selection === "right"
                 ? s.right
-                : content.balanced
+                : labels.balanced
         }
         onChange={(e) => onChange(id, Number(e.target.value), false)}
       />
@@ -63,15 +65,17 @@ const Slider = memo(function Slider({
           checked={isUnknown}
           onChange={(e) => onChange(id, value, e.target.checked)}
         />
-        {content.unknown}
+        {labels.unknown}
       </label>
     </div>
   );
 });
 export function Sliders({
+  labels = content,
   answers,
   onChange,
 }: {
+  labels?: typeof content.finderLabels;
   answers: Answers;
   onChange: (id: string, value: number, isUnknown: boolean) => void;
 }) {
@@ -83,6 +87,7 @@ export function Sliders({
           .filter((s) => s.enabled && (s.featured || expanded))
           .map((s) => (
             <Slider
+              labels={labels}
               key={s.id}
               id={s.id}
               value={answers[s.id]?.value ?? 50}

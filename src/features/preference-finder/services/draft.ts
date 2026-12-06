@@ -27,7 +27,13 @@ export function loadDraft() {
   return readDraft(readStored("localStorage", draftKey));
 }
 
-export function storeDraft(key: string, answers: Answers) {
+export type DraftAction = z.infer<typeof draftSchema>["action"];
+
+export function storeDraft(
+  key: string,
+  answers: Answers,
+  action: DraftAction = "save_client_profile",
+) {
   return writeStored(
     "localStorage",
     draftKey,
@@ -35,7 +41,7 @@ export function storeDraft(key: string, answers: Answers) {
       version: 1,
       expires: Date.now() + 7 * 86400000,
       key,
-      action: "save_client_profile",
+      action,
       answers,
     }),
   );
