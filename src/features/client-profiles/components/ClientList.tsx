@@ -68,7 +68,7 @@ export function ClientList({
           {filtered.length} {filtered.length === 1 ? "client" : "clients"}
         </p>
       </div>
-      <div className="grid card-grid">
+      <div className="grid">
         {filtered.map((p) => {
           const rs = requests
             .filter((r) => r.client_profile_id === p.id)

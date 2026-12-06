@@ -9,6 +9,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100svh;
   background: var(--color-bg);
   color: var(--color-text);
   font: 1rem/1.5 var(--font-body);
@@ -28,9 +29,14 @@ h3 {
   font-weight: 600;
   margin: 0 0 var(--space-2);
 }
+h1,
+h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.2;
+}
 h1 {
   font-size: var(--font-display);
-  font-weight: 700;
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
@@ -95,7 +101,7 @@ footer a:hover {
     gap: var(--space-1);
   }
   .brand {
-    font-size: 0.875rem;
+    font-size: var(--font-compact);
   }
 }
 .brand-mark,
@@ -123,7 +129,7 @@ footer > div {
 .footer-links a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--control-size);
 }
 .footer-links .staff-login {
   font-size: var(--font-detail);
@@ -264,8 +270,9 @@ footer > div {
   color: var(--color-muted);
 }
 .narrow {
-  max-width: 640px;
-  margin: auto;
+  width: 100%;
+  max-width: var(--reading-width);
+  margin-inline: auto;
 }
 .back-link {
   display: inline-block;
