@@ -9,7 +9,7 @@ export default async function Auth({
   const p = await searchParams;
   const next = p.next?.startsWith("/sales") ? "/sales" : "/agent/clients";
   return (
-    <div className="narrow stack">
+    <div className="stack">
       {!configured() && (
         <p className="notice">{ui.loginIsCurrentlyUnavailablePleaseTryAgain}</p>
       )}

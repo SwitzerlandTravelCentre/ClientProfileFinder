@@ -37,16 +37,16 @@ export default async function ProfilePage({
   const requests = await getClientRequests(id);
   const base = "/agent/clients/" + id;
   return (
-    <div className={`narrow ${styles.detail}`}>
+    <div className={styles.detail}>
       <Link
-        className={styles.back}
+        className="back-link"
         href="/agent/clients"
         aria-label={content.back}
       >
         <span aria-hidden="true">← </span>My Clients
       </Link>
       <ClientSavedNotice key={id} />
-      <div className={styles.profile}>
+      <div className={`page-heading ${styles.profile}`}>
         <div className="client-heading">
           <h1>{p.display_name}</h1>
           <Link
@@ -102,7 +102,7 @@ export default async function ProfilePage({
             {content.editPreferences}
           </Link>
         </div>
-        <div className={styles.card}>
+        <div className="card">
           <div className={styles.summary}>
             <p className="preserve">
               {activeDescription(p) || content.emptyPreferences}
@@ -153,10 +153,7 @@ export default async function ProfilePage({
         {requests.length ? (
           <div className={styles.requests}>
             {requests.map((r) => (
-              <article
-                className={styles.card + " " + styles.request}
-                key={r.id}
-              >
+              <article className={`card ${styles.request}`} key={r.id}>
                 <div>
                   <div className={styles.requestHeading}>
                     <h3>
@@ -164,9 +161,7 @@ export default async function ProfilePage({
                         {r.request_number}
                       </Link>
                     </h3>
-                    <span className={styles.badge}>
-                      {requestStatuses[r.status]}
-                    </span>
+                    <span className="badge">{requestStatuses[r.status]}</span>
                   </div>
                   <p className={styles.metadata}>
                     {timingText(r.travel_timing_type, r.travel_timing_details)}

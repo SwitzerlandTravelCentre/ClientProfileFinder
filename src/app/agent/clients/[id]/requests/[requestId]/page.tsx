@@ -36,7 +36,7 @@ export default async function RequestPage({
   if (sent) {
     const original = r.original_submission;
     return (
-      <article className="narrow stack">
+      <article className="stack">
         <div role="status">
           <h1>{content.requestSent}</h1>
           <p>{content.requestReceived}</p>
@@ -89,7 +89,7 @@ export default async function RequestPage({
       (a.new_status || a.event_type === "changes_reviewed"),
   );
   return (
-    <article className="narrow stack">
+    <article className="stack">
       <div className="actions">
         <Link href="/agent/clients">{content.back}</Link>
         <Link href={clientUrl}>{ui.backToClient}</Link>

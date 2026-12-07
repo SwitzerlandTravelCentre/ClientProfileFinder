@@ -9,7 +9,7 @@ export function RetryNotification({ id }: { id: string }) {
   return (
     <>
       <button
-        className="secondary small"
+        className="secondary"
         onClick={async () => {
           try {
             await post("/api/sales", { action: "retry", payload: { id } });

@@ -50,9 +50,7 @@ h3 {
 p {
   margin: 0 0 var(--space-2);
 }
-main,
-header > nav,
-footer > div {
+.page-container {
   width: 100%;
   max-width: var(--page-width);
   margin-inline: auto;
@@ -248,6 +246,7 @@ footer > div {
   text-decoration: none;
 }
 .add-card {
+  border-radius: var(--radius);
   display: grid;
   place-content: center;
   justify-items: center;
@@ -269,41 +268,11 @@ footer > div {
 .muted {
   color: var(--color-muted);
 }
-.narrow {
-  width: 100%;
-  max-width: var(--reading-width);
-  margin-inline: auto;
-}
 .back-link {
   display: inline-block;
-  margin-bottom: 1.5rem;
-}
-.answer-progress {
-  flex: 0 1 14rem;
-}
-.answer-progress .actions {
-  justify-content: space-between;
-  gap: var(--space-1);
-}
-.answer-progress .actions > :last-child,
-.metric {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-.answer-progress progress {
-  display: block;
-  width: 100%;
-  height: var(--space-1);
-  margin-top: 0.5rem;
-  overflow: hidden;
-  background: var(--color-border);
-  accent-color: var(--color-primary);
-}
-.answer-progress progress::-webkit-progress-bar {
-  background: var(--color-border);
-}
-.answer-progress progress::-webkit-progress-value {
-  background: var(--color-primary);
+  margin-bottom: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--font-detail);
 }
 .save-bar {
   background: var(--color-neutral);
@@ -328,6 +297,7 @@ footer > div {
   margin-inline: calc(-1 * var(--card-padding));
   margin-top: calc(-1 * var(--card-padding));
   height: auto;
+  border-radius: var(--radius) var(--radius) 0 0;
   margin-bottom: var(--space-2);
 }
 .slider-card label {
@@ -338,13 +308,6 @@ footer > div {
 }
 .slider-card > label {
   font-weight: 400;
-}
-.eyebrow {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 650;
-  font-size: var(--font-detail);
-  color: var(--color-muted);
 }
 .slider-labels {
   display: flex;
@@ -366,11 +329,11 @@ footer > div {
   color: var(--color-text);
   padding-inline: var(--space-1);
   border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   font-size: var(--font-detail);
   font-weight: 600;
 }
 .badge.neutral {
-  background: var(--color-neutral);
   color: var(--color-muted);
 }
 .sales-nav {
@@ -410,7 +373,7 @@ td {
   vertical-align: top;
 }
 th {
-  font-size: 0.875rem;
+  font-size: var(--font-compact);
   font-weight: 600;
 }
 thead,
@@ -436,13 +399,11 @@ tbody tr:last-child > td {
   z-index: 100;
 }
 small {
-  font-size: 0.875rem;
-}
-button.small {
-  padding-inline: var(--space-2);
-  font-size: 0.875rem;
+  font-size: var(--font-compact);
 }
 .metric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--font-heading);
   font-weight: 600;
 }
@@ -478,11 +439,6 @@ section + section {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.icon-button {
-  flex-shrink: 0;
-  padding: var(--space-1);
-  min-width: var(--control-size);
-}
 .contact-options {
   border: 0;
   padding: 0;
@@ -499,6 +455,7 @@ section + section {
   min-height: var(--control-size);
   margin: 0;
   padding: var(--space-1);
+  border-radius: var(--radius);
   border: 1px solid var(--color-field-border);
   background: var(--color-surface);
   cursor: pointer;

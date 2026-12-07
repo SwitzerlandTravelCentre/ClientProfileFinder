@@ -15,7 +15,6 @@
   --font-display: clamp(2rem, 5vw, 2.75rem);
   --font-heading: 1.5rem;
   --font-compact: 0.875rem;
-  --font-caption: 0.75rem;
   --font-endpoint: 0.6875rem;
   --font-detail: 0.8125rem;
   --space-1: 0.5rem;
@@ -25,9 +24,9 @@
   --space-5: 2.5rem;
   --space-6: 3rem;
   --page-width: 72rem;
-  --reading-width: 45rem;
   --page-gutter: var(--space-2);
   --control-size: 2.75rem;
+  --radius: 0.5rem;
 }
 
 @media (min-width: 48rem) {

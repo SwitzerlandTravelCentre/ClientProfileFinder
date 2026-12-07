@@ -5,7 +5,7 @@ import { AccountForm } from "@/features/agents/AccountForm";
 export default async function Account() {
   const { agent } = await getAgentWorkspace();
   return (
-    <div className="narrow">
+    <div>
       <Link className="back-link" href="/agent/clients">
         {ui.backToMyClients}
       </Link>
