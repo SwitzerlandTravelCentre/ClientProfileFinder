@@ -15,8 +15,12 @@ export function RequestHistory({
       className={framed ? "card stack" : undefined}
       aria-label={ui.updateHistory}
     >
-      <h2>{ui.updateHistory}</h2>
-      {framed && <p className="muted">Your notes and updates from us.</p>}
+      <div>
+        <h2>{ui.updateHistory}</h2>
+        {framed && (
+          <small className="muted">Your notes and updates from us.</small>
+        )}
+      </div>
       {updates.length ? (
         updates.map((u) => (
           <article className={framed ? undefined : "card"} key={u.id}>
@@ -44,7 +48,7 @@ export function RequestHistory({
           </article>
         ))
       ) : (
-        <p>{ui.noUpdatesYet}</p>
+        <div className="muted">{ui.noUpdatesYet}</div>
       )}
     </section>
   );

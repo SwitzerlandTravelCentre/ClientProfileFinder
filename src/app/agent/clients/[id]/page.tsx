@@ -160,7 +160,7 @@ export default async function ProfilePage({
                         {r.request_number}
                       </Link>
                     </h3>
-                    <span className={`badge ${styles.requestStatus}`}>
+                    <span className="badge request-status">
                       {requestStatuses[r.status]}
                     </span>
                   </div>

@@ -90,7 +90,7 @@ export default async function RequestPage({
   );
   return (
     <article className="stack">
-      <nav className="actions" aria-label="Breadcrumb">
+      <nav className="actions muted" aria-label="Breadcrumb">
         <Link href="/agent/clients" aria-label={content.back}>
           <span aria-hidden="true">← </span>My Clients
         </Link>
@@ -103,11 +103,13 @@ export default async function RequestPage({
         <div>
           <h1>{p.display_name}</h1>
           <div className="actions">
-            <p>
+            <small className="muted">
               {ui.requestNumber}
-              {r.request_number}
-            </p>
-            <span className="badge">{requestStatuses[r.status]}</span>
+              <code>{r.request_number}</code>
+            </small>
+            <span className="badge request-status">
+              {requestStatuses[r.status]}
+            </span>
           </div>
         </div>
         <RequestActions request={r} />
@@ -116,7 +118,7 @@ export default async function RequestPage({
       <section className="stack" aria-labelledby="travel-request-heading">
         <div>
           <h2 id="travel-request-heading">Travel Request</h2>
-          <p className="muted">
+          <small className="muted">
             Sent to us on{" "}
             <time dateTime={r.created_at}>
               {new Date(r.created_at).toLocaleString("en-GB", {
@@ -128,30 +130,45 @@ export default async function RequestPage({
                 timeZone: "Europe/Zurich",
               })}
             </time>
-          </p>
+          </small>
         </div>
         <div className="table-wrap card">
-          <table aria-labelledby="travel-request-heading">
+          <table
+            className="table-fixed"
+            aria-labelledby="travel-request-heading"
+          >
+            <colgroup>
+              <col className="w-1/3" />
+              <col />
+            </colgroup>
             <tbody>
               <tr>
-                <th scope="row">Travel period</th>
+                <th scope="row" className="muted">
+                  Travel period
+                </th>
                 <td>
                   {timingText(r.travel_timing_type, r.travel_timing_details)}
                 </td>
               </tr>
               <tr>
-                <th scope="row">Travellers</th>
+                <th scope="row" className="muted">
+                  Travellers
+                </th>
                 <td>{travellerText(r.traveller_count_category)}</td>
               </tr>
               <tr>
-                <th scope="row">Preferred contact</th>
+                <th scope="row" className="muted">
+                  Preferred contact
+                </th>
                 <td>
                   {contactText(r.contact_method)} {r.contact_phone}
                 </td>
               </tr>
               {r.message && (
                 <tr>
-                  <th scope="row">{ui.yourMessage}</th>
+                  <th scope="row" className="muted">
+                    {ui.yourMessage}
+                  </th>
                   <td className="preserve">{r.message}</td>
                 </tr>
               )}

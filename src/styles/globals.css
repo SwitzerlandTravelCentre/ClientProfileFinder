@@ -333,6 +333,23 @@ footer > div {
   font-size: var(--font-detail);
   font-weight: 600;
 }
+.badge.request-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-block: 0.125rem;
+  border: 0;
+  border-radius: 999px;
+}
+
+.request-status::before {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .badge.neutral {
   color: var(--color-muted);
 }
@@ -377,10 +394,10 @@ th {
   font-weight: 600;
 }
 thead,
-tbody tr:nth-child(even) {
+.data-table tbody tr:nth-child(even) {
   background: var(--color-neutral);
 }
-tbody tr:last-child > td {
+tbody tr:last-child > :is(th, td) {
   border-bottom: 0;
 }
 .preserve {
