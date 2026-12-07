@@ -18,7 +18,7 @@ export const ui = {
   backToClient: "Back to Client",
   sent: "Sent ",
   viewRequestDetails: "View Request Details",
-  submittedPreferences: "Your Client's Preferences",
+  travelPreferences: "Travel Preferences",
   progress: "Progress",
   secureSalesAccess: "Secure Sales Access",
   loginIsCurrentlyUnavailablePleaseTryAgain:
@@ -113,13 +113,13 @@ export const ui = {
   noClientsFound: "No clients found.",
   client2: "Client",
   notes: "Notes",
-  writtenDescription: "Written description",
-  yourEditedDescriptionStaysUntilYouChoose:
-    "Your edited description stays until you choose Use Slider Description.",
+  travelPreferencesSummary: "Travel Preferences Summary",
+  preferenceSummaryHelp:
+    "Your edits are kept until you reset the summary to match the sliders.",
   manageClient: "Manage Client",
   clientStatus: "Client status",
   archivedKeepRequestHistory: "Archived — keep request history",
-  useSliderDescription: "Use Slider Description",
+  resetToSliderSummary: "Reset to Slider Summary",
   cancel: "Cancel",
   previousDescriptions: "Previous descriptions",
   note: "Note",

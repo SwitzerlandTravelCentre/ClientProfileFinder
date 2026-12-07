@@ -40,12 +40,18 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   }
   await page.goto("/");
   const finderLayout = await headingLayout();
+  const sliderIds = () =>
+    page.getByRole("slider").evaluateAll((inputs) => inputs.map((input) => input.id));
+  const featuredSliderIds = await sliderIds();
+  await page.getByRole("button", { name: "More Preferences" }).click();
+  const allSliderIds = await sliderIds();
+  await page.getByRole("button", { name: "Fewer Preferences" }).click();
   await page
     .getByRole("slider", { name: "Hotel Style", exact: true })
     .fill("80");
   await expect(
     page.getByRole("slider", { name: "Hotel Style", exact: true }),
-  ).not.toHaveAttribute("aria-valuetext", "Balanced");
+  ).toHaveAttribute("aria-valuetext", "Timeless Elegance");
   await page.getByRole("button", { name: "Save Client", exact: true }).click();
   await login(email);
   await expect(page).toHaveURL(/\/agent\/clients\/[a-f0-9-]{36}$/);
@@ -89,10 +95,25 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(
     page.getByRole("slider", { name: "Hotel Style", exact: true }),
   ).toHaveValue("80");
+  expect(await sliderIds()).toEqual(featuredSliderIds);
+  const environment = page.getByRole("slider", {
+    name: "Preferred Environment",
+  });
+  await expect(environment).toHaveValue("50");
+  await expect(environment).toHaveAttribute("aria-valuetext", "A bit of both");
+  await expect(
+    page
+      .locator(".slider-card")
+      .filter({ has: environment })
+      .getByRole("checkbox", { name: "Not sure yet" }),
+  ).not.toBeChecked();
+  await page.getByRole("button", { name: "More Preferences" }).click();
+  expect(await sliderIds()).toEqual(allSliderIds);
+  await page.getByRole("button", { name: "Fewer Preferences" }).click();
   const fullDescription =
     "This client enjoys scenic train journeys, quiet lake-side stays and historic hotels.\n\nThey want time for local food, gentle walks and a few days without a fixed schedule.\n\nTheir complete preference summary must remain available after sending a request, including this final sentence.";
   await page
-    .getByRole("textbox", { name: "Written description", exact: true })
+    .getByRole("textbox", { name: "Travel Preferences Summary", exact: true })
     .fill(fullDescription);
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page).toHaveURL(clientUrl);
@@ -166,7 +187,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(page.getByText("Smith Family", { exact: true })).toBeVisible();
   await expect(
     page.getByText(
-      "Thank you! We've received your request and will be in touch.",
+      "Thank you. The STC Signature team will follow up with you using your preferred contact method.",
       { exact: true },
     ),
   ).toBeVisible();
@@ -185,7 +206,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   ).toHaveCount(0);
   await page
     .locator("summary")
-    .filter({ hasText: "Your Client's Preferences" })
+    .filter({ hasText: "Travel Preferences" })
     .click();
   await expect(page.getByText(fullDescription, { exact: true })).toBeVisible();
   await page.screenshot({
@@ -231,14 +252,14 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     "Smith Family",
   );
   await page
-    .getByRole("textbox", { name: "Written description", exact: true })
+    .getByRole("textbox", { name: "Travel Preferences Summary", exact: true })
     .fill("A later master-profile description.");
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page).toHaveURL(clientUrl);
   await page.goto(requestUrl + "?sent=1");
   await page
     .locator("summary")
-    .filter({ hasText: "Your Client's Preferences" })
+    .filter({ hasText: "Travel Preferences" })
     .click();
   await expect(page.getByText(fullDescription, { exact: true })).toBeVisible();
   await page.goto(requestUrl);
@@ -506,7 +527,7 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
   ).replace("Your request number: ", "");
   await expect(page.getByText("Not sure yet", { exact: false })).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Your message", exact: true }),
+    page.getByRole("heading", { name: "Your client's wishes", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByText(/Travellers:/)).toHaveCount(0);
   await expect(

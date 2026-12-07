@@ -57,42 +57,47 @@ export default async function RequestPage({
   if (sent) {
     const original = r.original_submission;
     return (
-      <article className="stack">
-        <div role="status">
+      <article className="stack request-confirmation">
+        <header className="page-heading">
           <h1>{content.requestSent}</h1>
-          <p>{content.requestReceived}</p>
-        </div>
-        <p className="muted">
-          {ui.yourRequestNumber}
-          {r.request_number}
-        </p>
-        <p>
-          <strong>
-            {ui.client}
-            <Link href={clientUrl}>{p.display_name}</Link>
-          </strong>
-        </p>
-        <section className="card">
+          <p role="status">{content.requestReceived}</p>
+        </header>
+        <div className="card stack">
+          <div>
+            <p>
+              {ui.yourRequestNumber}
+              <strong>{r.request_number}</strong>
+            </p>
+            <p>
+              {ui.client}
+              <Link href={clientUrl}>
+                {original.clientName ?? p.display_name}
+              </Link>
+            </p>
+            <p>
+              {ui.contact}
+              {contactText(original.contact)}
+              {original.phone && ` ${original.phone}`}
+            </p>
+          </div>
           {original.message && (
-            <>
-              <h2>{ui.yourMessage}</h2>
+            <section>
+              <h2>{ui.clientWishes}</h2>
               <p className="preserve">{original.message}</p>
-            </>
+            </section>
           )}
-          <p>
-            {ui.contact}
-            {contactText(original.contact)} {original.phone}
-          </p>
-        </section>
-        <details>
-          <summary>{ui.submittedPreferences}</summary>
-          <p className="preserve">{description}</p>
-        </details>
-        <div className="actions confirmation-actions">
-          <Link className="button" href="/agent/clients">
+          <details>
+            <summary>{ui.travelPreferences}</summary>
+            <p className="preserve">{description}</p>
+          </details>
+        </div>
+        <div className="actions">
+          <Link className="button" href={requestUrl}>
+            {ui.viewRequestDetails}
+          </Link>
+          <Link className="button secondary" href="/agent/clients">
             {content.back}
           </Link>
-          <Link href={requestUrl}>{ui.viewRequestDetails}</Link>
         </div>
       </article>
     );

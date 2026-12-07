@@ -38,7 +38,7 @@ export function ProfileEditor({
         if (
           refresh &&
           !confirm(
-            "Replace the active written description with one based on the current preferences? The previous version will be kept.",
+            "Reset the travel preferences summary to match the current sliders? The previous version will be kept.",
           )
         )
           return;
@@ -85,14 +85,17 @@ export function ProfileEditor({
         <Sliders answers={answers} onChange={change} />
       </section>
       <label>
-        {ui.writtenDescription}
+        {ui.travelPreferencesSummary}
         <textarea
           name="description"
           defaultValue={activeDescription(p)}
           maxLength={6000}
+          aria-describedby="preference-summary-help"
         />
       </label>
-      <p className="muted">{ui.yourEditedDescriptionStaysUntilYouChoose}</p>
+      <p className="muted" id="preference-summary-help">
+        {ui.preferenceSummaryHelp}
+      </p>
       <details>
         <summary>{ui.manageClient}</summary>
         <label>
@@ -107,7 +110,7 @@ export function ProfileEditor({
       <div className="actions">
         <button disabled={busy}>{ui.saveChanges}</button>
         <button disabled={busy} value="refresh" className="secondary">
-          {ui.useSliderDescription}
+          {ui.resetToSliderSummary}
         </button>
         <a href={"/agent/clients/" + p.id}>{ui.cancel}</a>
       </div>

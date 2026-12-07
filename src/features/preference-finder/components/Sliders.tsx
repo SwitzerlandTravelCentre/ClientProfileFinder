@@ -5,18 +5,17 @@ import { sliders, isKnown, type Answers } from "../config/sliders";
 import { content } from "@/config/content";
 import { track } from "@/lib/analytics";
 const Slider = memo(function Slider({
-  labels,
   id,
   value,
   isUnknown,
   onChange,
 }: {
-  labels: typeof content.finderLabels;
   id: string;
   value: number;
   isUnknown: boolean;
   onChange: (id: string, value: number, isUnknown: boolean) => void;
 }) {
+  const labels = content.finderLabels;
   const s = sliders.find((s) => s.id === id)!;
   const selection = value < 35 ? "left" : value > 65 ? "right" : "balanced";
   return (
@@ -71,11 +70,9 @@ const Slider = memo(function Slider({
   );
 });
 export function Sliders({
-  labels = content,
   answers,
   onChange,
 }: {
-  labels?: typeof content.finderLabels;
   answers: Answers;
   onChange: (id: string, value: number, isUnknown: boolean) => void;
 }) {
@@ -87,7 +84,6 @@ export function Sliders({
           .filter((s) => s.enabled && (s.featured || expanded))
           .map((s) => (
             <Slider
-              labels={labels}
               key={s.id}
               id={s.id}
               value={answers[s.id]?.value ?? 50}
