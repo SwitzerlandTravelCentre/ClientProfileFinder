@@ -77,17 +77,12 @@ export default async function ProfilePage({
             {" · "}Last updated <DateLabel value={p.updated_at} />
           </p>
           {p.status === "active" && (
-            <div className={styles.actions}>
-              <Link
-                className="button secondary"
-                href={base + "/requests/new?type=consultation"}
-              >
-                {ui.discussClient}
-              </Link>
-              <Link className="button" href={base + "/requests/new"}>
-                {content.startRequest} <span aria-hidden="true">→</span>
-              </Link>
-            </div>
+            <Link
+              className="button secondary"
+              href={base + "/requests/new?type=consultation"}
+            >
+              {ui.discussClient}
+            </Link>
           )}
         </div>
       </div>
@@ -147,8 +142,12 @@ export default async function ProfilePage({
         </div>
       </section>
 
-      <section className={styles.section} id="requests">
-        <h2>Travel Requests</h2>
+      <section
+        className={styles.section}
+        id="requests"
+        aria-labelledby="travel-requests"
+      >
+        <h2 id="travel-requests">Travel Requests</h2>
         <p className={styles.caption}>Travel requests you sent us.</p>
         {requests.length ? (
           <div className={styles.requests}>
@@ -161,7 +160,9 @@ export default async function ProfilePage({
                         {r.request_number}
                       </Link>
                     </h3>
-                    <span className="badge">{requestStatuses[r.status]}</span>
+                    <span className={`badge ${styles.requestStatus}`}>
+                      {requestStatuses[r.status]}
+                    </span>
                   </div>
                   <p className={styles.metadata}>
                     {timingText(r.travel_timing_type, r.travel_timing_details)}
@@ -173,7 +174,7 @@ export default async function ProfilePage({
                   {r.changes_pending_review && <p>{content.pendingReview}</p>}
                 </div>
                 <Link
-                  className="button secondary"
+                  className={`button secondary ${styles.requestDetails}`}
                   href={base + "/requests/" + r.id}
                 >
                   {ui.viewRequestDetails} <span aria-hidden="true">→</span>
@@ -183,6 +184,14 @@ export default async function ProfilePage({
           </div>
         ) : (
           <p className={styles.caption}>{ui.noRequestsYet}</p>
+        )}
+        {p.status === "active" && (
+          <Link
+            className={`button ${styles.startRequest}`}
+            href={base + "/requests/new"}
+          >
+            {content.startRequest} <span aria-hidden="true">→</span>
+          </Link>
         )}
       </section>
     </div>
