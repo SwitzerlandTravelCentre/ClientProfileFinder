@@ -10,9 +10,37 @@ export function RequestHistory({
   reviewedAt?: string | null;
   framed?: boolean;
 }) {
+  const entries = updates.length ? (
+    updates.map((u) => (
+      <article className={framed ? undefined : "card"} key={u.id}>
+        <p>
+          <strong>
+            {u.update_type === "note_added"
+              ? ui.noteFromAgent
+              : ui.changedByAgent}
+          </strong>{" "}
+          · {new Date(u.created_at).toLocaleString("en-GB")}
+        </p>
+        {updateLines(u).map((line, i) => (
+          <p className="preserve" key={i}>
+            {line}
+          </p>
+        ))}
+        {reviewedAt !== undefined && (
+          <small>
+            {reviewedAt && Date.parse(u.created_at) <= Date.parse(reviewedAt)
+              ? ui.reviewed
+              : ui.awaitingReview}
+          </small>
+        )}
+      </article>
+    ))
+  ) : (
+    <div className="muted">{ui.noUpdatesYet}</div>
+  );
   return (
     <section
-      className={framed ? "card stack" : undefined}
+      className={framed ? "stack" : undefined}
       aria-label={ui.updateHistory}
     >
       <div>
@@ -21,35 +49,7 @@ export function RequestHistory({
           <small className="muted">Your notes and updates from us.</small>
         )}
       </div>
-      {updates.length ? (
-        updates.map((u) => (
-          <article className={framed ? undefined : "card"} key={u.id}>
-            <p>
-              <strong>
-                {u.update_type === "note_added"
-                  ? ui.noteFromAgent
-                  : ui.changedByAgent}
-              </strong>{" "}
-              · {new Date(u.created_at).toLocaleString("en-GB")}
-            </p>
-            {updateLines(u).map((line, i) => (
-              <p className="preserve" key={i}>
-                {line}
-              </p>
-            ))}
-            {reviewedAt !== undefined && (
-              <small>
-                {reviewedAt &&
-                Date.parse(u.created_at) <= Date.parse(reviewedAt)
-                  ? ui.reviewed
-                  : ui.awaitingReview}
-              </small>
-            )}
-          </article>
-        ))
-      ) : (
-        <div className="muted">{ui.noUpdatesYet}</div>
-      )}
+      {framed ? <div className="card stack">{entries}</div> : entries}
     </section>
   );
 }

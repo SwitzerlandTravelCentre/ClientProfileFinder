@@ -99,7 +99,7 @@ export default async function RequestPage({
           {p.display_name}
         </Link>
       </nav>
-      <div className="page-heading actions">
+      <RequestActions request={r}>
         <div>
           <h1>{p.display_name}</h1>
           <div className="actions">
@@ -112,8 +112,7 @@ export default async function RequestPage({
             </span>
           </div>
         </div>
-        <RequestActions request={r} />
-      </div>
+      </RequestActions>
       {r.changes_pending_review && <p role="status">{content.pendingReview}</p>}
       <section className="stack" aria-labelledby="travel-request-heading">
         <div>
@@ -141,7 +140,7 @@ export default async function RequestPage({
               <col className="w-1/3" />
               <col />
             </colgroup>
-            <tbody>
+            <tbody className="bg-(--color-surface)">
               <tr>
                 <th scope="row" className="muted">
                   Travel period
