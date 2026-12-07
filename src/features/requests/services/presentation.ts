@@ -48,3 +48,26 @@ export function updateLines(update: Pick<RequestUpdate, "note" | "changes">) {
   if (update.note) lines.push(update.note);
   return lines;
 }
+
+const requestDateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Zurich",
+});
+
+export function requestDateText(value: string) {
+  return requestDateFormat.format(new Date(value));
+}
+
+export function isRequestUpdateReviewed(
+  update: Pick<RequestUpdate, "created_at">,
+  reviewedAt: string | null,
+) {
+  return (
+    reviewedAt !== null &&
+    Date.parse(update.created_at) <= Date.parse(reviewedAt)
+  );
+}

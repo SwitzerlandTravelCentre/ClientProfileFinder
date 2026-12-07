@@ -280,8 +280,13 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByText("When: Summer 2027 → Autumn 2027")).toBeVisible();
   await expect(
-    page.getByText("Changes sent — awaiting review", { exact: true }),
+    page
+      .getByRole("status")
+      .filter({ hasText: "1 update awaiting our review" }),
   ).toBeVisible();
+  await expect(
+    requestTable.getByRole("row").filter({ hasText: "Travellers" }),
+  ).toContainText("Previously 2");
   await page.getByRole("button", { name: "Add Note", exact: true }).click();
   await page
     .getByLabel("Note", { exact: true })
@@ -289,6 +294,14 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await page.getByRole("button", { name: "Send Note", exact: true }).click();
   await expect(
     page.getByText("Client would like to bring their dog.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "2 updates awaiting our review" }),
+  ).toBeVisible();
+  await expect(
+    history.getByText("Request sent to us", { exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("request-detail.png"),
