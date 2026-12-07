@@ -1,36 +1,52 @@
 import { ui } from "@/config/ui";
 import type { RequestUpdate } from "@/domain/models";
-import { updateLines } from "../services/presentation";
+import {
+  isRequestUpdateReviewed,
+  requestDateText,
+  updateLines,
+} from "../services/presentation";
 export function RequestHistory({
   updates,
   reviewedAt,
   framed = false,
+  submittedAt,
 }: {
   updates: RequestUpdate[];
   reviewedAt?: string | null;
   framed?: boolean;
+  submittedAt?: string;
 }) {
   const entries = updates.length ? (
     updates.map((u) => (
-      <article className={framed ? undefined : "card"} key={u.id}>
-        <p>
+      <article className={framed ? "stack" : "card"} key={u.id}>
+        <div className="actions">
           <strong>
             {u.update_type === "note_added"
-              ? ui.noteFromAgent
-              : ui.changedByAgent}
+              ? framed
+                ? "Note from you"
+                : ui.noteFromAgent
+              : framed
+                ? "Request changed by you"
+                : ui.changedByAgent}
           </strong>{" "}
-          · {new Date(u.created_at).toLocaleString("en-GB")}
-        </p>
-        {updateLines(u).map((line, i) => (
-          <p className="preserve" key={i}>
-            {line}
-          </p>
-        ))}
+          <small className="muted">
+            <time dateTime={u.created_at}>{requestDateText(u.created_at)}</time>
+          </small>
+        </div>
+        <div className={framed ? "card" : undefined}>
+          {updateLines(u).map((line, i) => (
+            <p className="preserve" key={i}>
+              {line}
+            </p>
+          ))}
+        </div>
         {reviewedAt !== undefined && (
-          <small>
-            {reviewedAt && Date.parse(u.created_at) <= Date.parse(reviewedAt)
+          <small className="muted">
+            {isRequestUpdateReviewed(u, reviewedAt)
               ? ui.reviewed
-              : ui.awaitingReview}
+              : framed
+                ? "Awaiting our review"
+                : ui.awaitingReview}
           </small>
         )}
       </article>
@@ -46,10 +62,28 @@ export function RequestHistory({
       <div>
         <h2>{ui.updateHistory}</h2>
         {framed && (
-          <small className="muted">Your notes and updates from us.</small>
+          <small className="muted">
+            Your notes and changes to this request.
+          </small>
         )}
       </div>
-      {framed ? <div className="card stack">{entries}</div> : entries}
+      {framed ? (
+        <div className="card stack">
+          {entries}
+          {submittedAt && updates.length > 0 && (
+            <div className="actions">
+              <strong>Request sent to us</strong>
+              <small className="muted">
+                <time dateTime={submittedAt}>
+                  {requestDateText(submittedAt)}
+                </time>
+              </small>
+            </div>
+          )}
+        </div>
+      ) : (
+        entries
+      )}
     </section>
   );
 }

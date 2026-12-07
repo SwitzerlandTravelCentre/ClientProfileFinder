@@ -14,9 +14,30 @@ import {
   timingText,
   travellerText,
   contactText,
+  isRequestUpdateReviewed,
+  requestDateText,
 } from "@/features/requests/services/presentation";
 import { RequestActions } from "@/features/requests/components/RequestActions";
 import { RequestHistory } from "@/features/requests/components/RequestHistory";
+function RequestValue({
+  current,
+  previous,
+}: {
+  current: string;
+  previous?: string;
+}) {
+  if (previous === undefined || previous === current) return current;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <strong>{current}</strong>
+      <small className="muted">
+        <span className="sr-only">Previously </span>
+        <del>{previous}</del> · Changed · awaiting review
+      </small>
+    </div>
+  );
+}
+
 export default async function RequestPage({
   params,
   searchParams,
@@ -83,6 +104,17 @@ export default async function RequestPage({
     .eq("request_id", r.id)
     .order("created_at", { ascending: false });
   if (error) throw new Error("Could not load updates.");
+  const updates = data as RequestUpdate[];
+  const pending = r.changes_pending_review
+    ? updates.filter(
+        (update) => !isRequestUpdateReviewed(update, r.last_reviewed_at),
+      )
+    : [];
+  const priorTiming = pending.findLast((update) => update.changes.timing)
+    ?.changes.timing?.before;
+  const priorTravellers = pending.findLast(
+    (update) => update.changes.travellers,
+  )?.changes.travellers?.before;
   const activity = (await getActivities(id)).filter(
     (a) =>
       a.request_id === r.id &&
@@ -113,23 +145,24 @@ export default async function RequestPage({
           </div>
         </div>
       </RequestActions>
-      {r.changes_pending_review && <p role="status">{content.pendingReview}</p>}
       <section className="stack" aria-labelledby="travel-request-heading">
-        <div>
-          <h2 id="travel-request-heading">Travel Request</h2>
-          <small className="muted">
-            Sent to us on{" "}
-            <time dateTime={r.created_at}>
-              {new Date(r.created_at).toLocaleString("en-GB", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: "Europe/Zurich",
-              })}
-            </time>
-          </small>
+        <div className="actions justify-between">
+          <div>
+            <h2 id="travel-request-heading">Travel Request</h2>
+            <small className="muted">
+              Sent to us on{" "}
+              <time dateTime={r.created_at}>
+                {requestDateText(r.created_at)}
+              </time>
+            </small>
+          </div>
+          {r.changes_pending_review && (
+            <span className="badge request-status" role="status">
+              {pending.length
+                ? `${pending.length} ${pending.length === 1 ? "update" : "updates"} awaiting our review`
+                : content.pendingReview}
+            </span>
+          )}
         </div>
         <div className="table-wrap card">
           <table
@@ -146,14 +179,28 @@ export default async function RequestPage({
                   Travel period
                 </th>
                 <td>
-                  {timingText(r.travel_timing_type, r.travel_timing_details)}
+                  <RequestValue
+                    current={timingText(
+                      r.travel_timing_type,
+                      r.travel_timing_details,
+                    )}
+                    previous={
+                      priorTiming &&
+                      timingText(priorTiming.type, priorTiming.details)
+                    }
+                  />
                 </td>
               </tr>
               <tr>
                 <th scope="row" className="muted">
                   Travellers
                 </th>
-                <td>{travellerText(r.traveller_count_category)}</td>
+                <td>
+                  <RequestValue
+                    current={travellerText(r.traveller_count_category)}
+                    previous={priorTravellers && travellerText(priorTravellers)}
+                  />
+                </td>
               </tr>
               <tr>
                 <th scope="row" className="muted">
@@ -177,7 +224,8 @@ export default async function RequestPage({
       </section>
       <RequestHistory
         framed
-        updates={data as RequestUpdate[]}
+        updates={updates}
+        submittedAt={r.created_at}
         reviewedAt={r.last_reviewed_at}
       />
       {activity.length > 0 && (
