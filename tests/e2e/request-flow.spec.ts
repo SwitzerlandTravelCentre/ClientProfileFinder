@@ -303,6 +303,18 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(
     history.getByText("Request sent to us", { exact: true }),
   ).toBeVisible();
+  const historyEntries = history.getByRole("listitem");
+  await expect(historyEntries).toHaveCount(3);
+  await expect(historyEntries.first()).toContainText("Note from you");
+  await expect(historyEntries.nth(1)).toContainText("Request changed by you");
+  await expect(historyEntries.last()).toContainText("Request sent to us");
+  await expect(history.locator("li svg")).toHaveCount(3);
+  expect(
+    await historyEntries.evaluateAll((entries) =>
+      entries.map((entry) => getComputedStyle(entry, "::before").width),
+    ),
+  ).toEqual(["1px", "1px", "auto"]);
+
   await page.screenshot({
     path: testInfo.outputPath("request-detail.png"),
     fullPage: true,
