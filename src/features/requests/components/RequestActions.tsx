@@ -1,25 +1,40 @@
 "use client";
 import { ui } from "@/config/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { ClientRequest } from "@/domain/models";
 import { content } from "@/config/content";
 import { post } from "@/lib/http";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { TimingFields, timingPayload } from "./TimingFields";
-export function RequestActions({ request: r }: { request: ClientRequest }) {
+export function RequestActions({
+  request: r,
+  children,
+}: {
+  request: ClientRequest;
+  children: ReactNode;
+}) {
   const [mode, setMode] = useState<"update" | "note" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const key = useRef("");
+  const form = useRef<HTMLFormElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const router = useRouter();
+  const closed = ["confirmed", "closed_without_booking"].includes(r.status);
+
   useEffect(() => {
-    key.current = crypto.randomUUID();
-  }, []);
-  if (["confirmed", "closed_without_booking"].includes(r.status))
-    return <p>{content.closedRequest}</p>;
-  function open(value: "update" | "note") {
+    if (mode) {
+      form.current?.querySelector<HTMLElement>("select, textarea")?.focus();
+    } else {
+      trigger.current?.focus();
+      trigger.current = null;
+    }
+  }, [mode]);
+
+  function open(value: "update" | "note", button: HTMLButtonElement) {
+    trigger.current = button;
     // A new intent gets a new key; failed network retries within this form retain the existing key.
     key.current = crypto.randomUUID();
     setMode(value);
@@ -27,20 +42,36 @@ export function RequestActions({ request: r }: { request: ClientRequest }) {
     setMessage("");
   }
   return (
-    <section className="stack">
-      {!mode && (
-        <div className="actions">
-          <button className="secondary" onClick={() => open("note")}>
-            {content.addNote}
-          </button>
-          <button onClick={() => open("update")}>
-            {content.updateRequest}
-          </button>
-        </div>
-      )}
-      {mode && (
+    <>
+      <div className="page-heading actions">
+        {children}
+        {closed ? (
+          <p>{content.closedRequest}</p>
+        ) : (
+          <div className="actions">
+            <button
+              className="secondary"
+              aria-expanded={mode === "note"}
+              disabled={mode !== null}
+              onClick={(e) => open("note", e.currentTarget)}
+            >
+              {content.addNote}
+            </button>
+            <button
+              aria-expanded={mode === "update"}
+              disabled={mode !== null}
+              onClick={(e) => open("update", e.currentTarget)}
+            >
+              {content.updateRequest}
+            </button>
+          </div>
+        )}
+      </div>
+      {!closed && mode && (
         <form
           className="card stack"
+          ref={form}
+          aria-labelledby="request-editor-heading"
           onSubmit={async (e) => {
             e.preventDefault();
             if (busy) return;
@@ -63,7 +94,6 @@ export function RequestActions({ request: r }: { request: ClientRequest }) {
                 mode === "note" ? content.noteSent : content.changesSaved,
               );
               setMode(null);
-              key.current = crypto.randomUUID();
               router.refresh();
             } catch (e) {
               setError((e as Error).message);
@@ -72,7 +102,9 @@ export function RequestActions({ request: r }: { request: ClientRequest }) {
             }
           }}
         >
-          <h2>{mode === "note" ? content.addNote : content.updateRequest}</h2>
+          <h2 id="request-editor-heading">
+            {mode === "note" ? content.addNote : content.updateRequest}
+          </h2>
           {mode === "note" ? (
             <label>
               {ui.note}
@@ -84,11 +116,13 @@ export function RequestActions({ request: r }: { request: ClientRequest }) {
               />
             </label>
           ) : (
-            <TimingFields
-              initial={r.travel_timing_type}
-              details={r.travel_timing_details}
-              count={r.traveller_count_category}
-            />
+            <div className="grid">
+              <TimingFields
+                initial={r.travel_timing_type}
+                details={r.travel_timing_details}
+                count={r.traveller_count_category}
+              />
+            </div>
           )}
           <div className="actions">
             <button disabled={busy}>
@@ -106,9 +140,10 @@ export function RequestActions({ request: r }: { request: ClientRequest }) {
               {content.cancel}
             </button>
           </div>
+          <FormStatus error={error} />
         </form>
       )}
-      <FormStatus error={error} message={message} />
-    </section>
+      <FormStatus message={message} />
+    </>
   );
 }

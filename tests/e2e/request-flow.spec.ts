@@ -206,14 +206,22 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(
     page.getByText("Request number: " + number, { exact: true }),
   ).toBeVisible();
+  const history = page.getByRole("region", { name: "Update History" });
   await expect(
-    page.getByRole("heading", { name: "Update History", exact: true }),
+    history.getByRole("heading", { name: "Update History" }),
   ).toBeVisible();
-  await expect(
-    page
-      .getByRole("region", { name: "Update History" })
-      .filter({ has: page.getByText("No updates yet.", { exact: true }) }),
-  ).toBeVisible();
+  await expect(history.locator(".card")).toHaveText("No updates yet.");
+  await expect(history.locator(".card").getByRole("heading")).toHaveCount(0);
+  const requestTable = page.getByRole("table", { name: "Travel Request" });
+  const rowBackgrounds = await requestTable.locator("tbody").evaluate((body) =>
+    Array.from(body.querySelectorAll("tr, th, td"), (element) => {
+      const background = getComputedStyle(element).backgroundColor;
+      return background === "rgba(0, 0, 0, 0)"
+        ? getComputedStyle(body).backgroundColor
+        : background;
+    }),
+  );
+  expect([...new Set(rowBackgrounds)]).toEqual(["rgb(255, 255, 255)"]);
   await expect(
     page.getByRole("link", { name: "Back to Client", exact: true }),
   ).toHaveAttribute("href", new URL(clientUrl).pathname);
@@ -238,9 +246,31 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(
     page.getByText("A later master-profile description.", { exact: true }),
   ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Update Travel Request", exact: true })
-    .click();
+  const requestHeading = page.getByRole("heading", { level: 1 });
+  const headingTop = () =>
+    requestHeading.evaluate(
+      (heading) => heading.getBoundingClientRect().top + window.scrollY,
+    );
+  const headerBefore = await headingTop();
+  const updateRequest = page.getByRole("button", {
+    name: "Update Travel Request",
+    exact: true,
+  });
+  await updateRequest.click();
+  const editor = page.getByRole("form", { name: "Update Travel Request" });
+  await expect(editor).toBeVisible();
+  expect(await headingTop()).toBe(headerBefore);
+  const timingField = editor.getByLabel(
+    "When would your client like to travel?",
+    { exact: true },
+  );
+  await expect(timingField).toBeFocused();
+  await timingField.selectOption("winter");
+  await editor.getByRole("button", { name: "Cancel" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(updateRequest).toBeFocused();
+  await updateRequest.click();
+  await expect(timingField).toHaveValue("summer");
   await page
     .getByLabel("When would your client like to travel?", { exact: true })
     .selectOption("autumn");
