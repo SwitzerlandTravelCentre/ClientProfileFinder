@@ -4,7 +4,7 @@ import { post } from "@/lib/http";
 export function Logout() {
   return (
     <button
-      className="secondary small"
+      className="secondary"
       onClick={async () => {
         await post("/api/auth", { action: "logout" });
         window.location.href = "/";

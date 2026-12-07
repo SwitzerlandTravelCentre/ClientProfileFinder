@@ -169,7 +169,7 @@ export function AuthForm({
         <div className="actions">
           <button
             type="button"
-            className="secondary small"
+            className="secondary"
             disabled={busy || cooldown > 0}
             onClick={send}
           >
@@ -178,7 +178,7 @@ export function AuthForm({
           </button>
           <button
             type="button"
-            className="secondary small"
+            className="secondary"
             disabled={busy}
             onClick={() => {
               setSent(false);

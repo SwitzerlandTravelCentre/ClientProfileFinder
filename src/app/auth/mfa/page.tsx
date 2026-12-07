@@ -11,7 +11,7 @@ export default async function Mfa() {
   if (!allowed) redirect("/agent/clients");
   const { data } = await db.auth.mfa.listFactors();
   return (
-    <div className="narrow">
+    <div>
       <h1>{ui.secureSalesAccess}</h1>
       <MfaForm factor={data?.totp.find((f) => f.status === "verified")?.id} />
     </div>

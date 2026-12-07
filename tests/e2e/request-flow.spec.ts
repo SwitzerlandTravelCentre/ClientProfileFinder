@@ -23,7 +23,23 @@ test("save, review, submit, update, note, Sales review and closed-request contro
       .fill((await response.json()).code);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
   }
+  async function headingLayout() {
+    return page.locator("main h1").evaluate((heading) => {
+      const frame = heading.closest(".page-heading")!.getBoundingClientRect();
+      const { fontFamily, fontSize, fontWeight, lineHeight } =
+        getComputedStyle(heading);
+      return {
+        left: frame.left,
+        width: frame.width,
+        fontFamily,
+        fontSize,
+        fontWeight,
+        lineHeight,
+      };
+    });
+  }
   await page.goto("/");
+  const finderLayout = await headingLayout();
   await page
     .getByRole("slider", { name: "Hotel Style", exact: true })
     .fill("80");
@@ -46,6 +62,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     page.getByRole("heading", { name: "Client 1", exact: true }),
   ).toBeVisible();
   await expect(saved).toHaveCount(0);
+  expect(await headingLayout()).toEqual(finderLayout);
   const clientUrl = page.url();
   await expect(
     page
@@ -247,6 +264,10 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     caret: "initial",
   });
   await page.getByRole("link", { name: "My Clients", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "My Clients", exact: true }),
+  ).toBeVisible();
+  expect(await headingLayout()).toEqual(finderLayout);
   await expect(
     page.getByRole("heading", { name: "Smith Family", exact: true }),
   ).toBeVisible();

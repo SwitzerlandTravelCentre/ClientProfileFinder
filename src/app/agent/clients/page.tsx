@@ -5,7 +5,7 @@ import { content } from "@/config/content";
 export default async function Clients() {
   const { profiles, requests, activity } = await getAgentWorkspace();
   return (
-    <div className="narrow stack">
+    <div className="stack">
       <div className="actions page-heading">
         <div>
           <h1>{content.workspace}</h1>

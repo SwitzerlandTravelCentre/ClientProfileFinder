@@ -16,7 +16,7 @@ export default async function New({
   const p = await getClientProfile((await params).id);
   const { agent } = await getAgentWorkspace();
   return (
-    <div className="narrow stack">
+    <div className="stack">
       <Link href="/agent/clients">{content.back}</Link>
       {p.status === "archived" ? (
         <p>

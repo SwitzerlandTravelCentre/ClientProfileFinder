@@ -1,7 +1,7 @@
 import { ui } from "@/config/ui";
 export default function Privacy() {
   return (
-    <article className="narrow stack">
+    <article className="stack">
       <h1>{ui.privacyInformation}</h1>
       <p>{ui.thisServiceHelpsTravelAgentsShareTheir}</p>
       <p>{ui.useAClientReferenceOrAliasOnly}</p>

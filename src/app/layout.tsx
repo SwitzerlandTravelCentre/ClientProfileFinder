@@ -23,7 +23,10 @@ export default async function RootLayout({
           {ui.skipToContent}
         </a>
         <header>
-          <nav className="actions" aria-label={ui.mainNavigation}>
+          <nav
+            className="page-container actions"
+            aria-label={ui.mainNavigation}
+          >
             <Link className="brand" href="/" aria-label={content.brand}>
               <span className="brand-mark" aria-hidden="true">
                 +
@@ -49,9 +52,11 @@ export default async function RootLayout({
             </div>
           </nav>
         </header>
-        <main id="main">{children}</main>
+        <main id="main" className="page-container">
+          {children}
+        </main>
         <footer>
-          <div className="actions">
+          <div className="page-container actions">
             <span>{content.footerTagline}</span>
             <div className="actions footer-links">
               <Link href="/privacy">{ui.privacy}</Link>
