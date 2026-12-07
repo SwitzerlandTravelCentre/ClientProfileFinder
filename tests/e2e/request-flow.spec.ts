@@ -75,19 +75,13 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await expect(
     page.getByRole("link", { name: "Talk to us", exact: true }),
   ).toHaveAttribute("href", /type=consultation$/);
-  expect(
-    await page
-      .getByRole("link", { name: "Start Travel Request", exact: true })
-      .evaluate((el) => {
-        const preferences = document.querySelector(
-          '[aria-labelledby="client-preferences"]',
-        )!;
-        return Boolean(
-          preferences.compareDocumentPosition(el) &
-          Node.DOCUMENT_POSITION_PRECEDING,
-        );
-      }),
-  ).toBe(true);
+  const travelRequests = page.getByRole("region", { name: "Travel Requests" });
+  await expect(
+    travelRequests.getByRole("link", { name: "Start Travel Request" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Start Travel Request" }),
+  ).toHaveCount(1);
   await page
     .getByRole("link", { name: "Edit client name", exact: true })
     .click();
@@ -515,6 +509,13 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
   await expect(
     page.getByRole("link", { name: firstNumber, exact: true }),
   ).toBeVisible();
+  const travelRequests = page.getByRole("region", { name: "Travel Requests" });
+  await expect(travelRequests.locator("article").last()).toBeVisible();
+  const lastCard = await travelRequests.locator("article").last().boundingBox();
+  const startRequest = await travelRequests
+    .getByRole("link", { name: "Start Travel Request" })
+    .boundingBox();
+  expect(startRequest!.y).toBeGreaterThan(lastCard!.y + lastCard!.height);
   // Public sliders while authenticated create another client, preserving this one.
   await page
     .getByRole("link", { name: "STC Signature · Client Finder", exact: true })
