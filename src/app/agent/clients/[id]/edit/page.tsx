@@ -12,7 +12,10 @@ export default async function Edit({
   const p = await getClientProfile((await params).id);
   return (
     <>
-      <Link href="/agent/clients">{ui.backToMyClients}</Link>
+      <Link className="back-link" href={"/agent/clients/" + p.id}>
+        <span aria-hidden="true">← </span>
+        {ui.backTo} {p.display_name}
+      </Link>
       <h1>
         {ui.edit}
         {p.display_name}

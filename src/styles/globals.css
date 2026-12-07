@@ -484,6 +484,18 @@ section + section {
   background: var(--color-neutral);
   border-color: var(--color-primary);
 }
-.confirmation-actions {
-  gap: 1.5rem;
+.request-confirmation {
+  max-width: 48rem;
+  overflow-wrap: anywhere;
+}
+.request-confirmation .card p:last-child {
+  margin-bottom: 0;
+}
+.request-confirmation details {
+  border-top: 1px solid var(--color-border);
+}
+.request-confirmation summary {
+  min-height: var(--control-size);
+  padding-block: var(--space-1);
+  font-weight: 600;
 }

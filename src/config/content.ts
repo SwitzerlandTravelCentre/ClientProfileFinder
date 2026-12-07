@@ -3,7 +3,6 @@ export const content = {
   headline: "What does your client love?",
   intro: "Move the sliders to tell us about your client's travel preferences.",
   finderLabels: { balanced: "A bit of both", unknown: "Not sure yet" },
-  balanced: "Balanced",
   invitation:
     "Your details stay with STC Signature. We contact you, not your client.",
   disclosureVersion: "2026-12-v2",
@@ -29,7 +28,6 @@ export const content = {
     "Your browser could not keep this draft during sign-in. Allow browser storage and try again, or sign in and enter the preferences again.",
   pendingDraftUnavailable:
     "Your draft could not be restored. Add your preferences and save to create a client.",
-  unknown: "Don't know",
   morePreferences: "More Preferences",
   lessPreferences: "Fewer Preferences",
   pendingReview: "Changes sent — awaiting review",
@@ -38,7 +36,7 @@ export const content = {
   requestIntro: "Tell us about your client's travel plans.",
   requestSent: "Your Request Has Been Sent",
   requestReceived:
-    "Thank you! We've received your request and will be in touch.",
+    "Thank you. The STC Signature team will follow up with you using your preferred contact method.",
   closedRequest: "Please contact us to make changes.",
   updateRequest: "Update Travel Request",
   addNote: "Add Note",

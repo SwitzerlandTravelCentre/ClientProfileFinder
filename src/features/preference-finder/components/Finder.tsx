@@ -132,11 +132,7 @@ export function Finder({
         </div>
       </div>
       <fieldset className="stack finder-controls" disabled={!ready || busy}>
-        <Sliders
-          labels={content.finderLabels}
-          answers={answers}
-          onChange={change}
-        />
+        <Sliders answers={answers} onChange={change} />
         <FormStatus error={error} />
         <div className="card actions save-bar">
           <p className="muted">{content.invitation}</p>
