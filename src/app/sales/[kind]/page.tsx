@@ -132,7 +132,7 @@ export default async function List({
         )}
         <button className="secondary">{ui.search}</button>
       </form>
-      <div className="table-wrap card">
+      <div className="data-table table-wrap card">
         <table>
           <thead>
             <tr>
