@@ -90,49 +90,77 @@ export default async function RequestPage({
   );
   return (
     <article className="stack">
-      <div className="actions">
-        <Link href="/agent/clients">{content.back}</Link>
-        <Link href={clientUrl}>{ui.backToClient}</Link>
-      </div>
-      <div>
-        <h1>{p.display_name}</h1>
-        <p className="muted">
-          {ui.requestNumber}
-          {r.request_number}
-        </p>
-        <p className="badge">{requestStatuses[r.status]}</p>
+      <nav className="actions" aria-label="Breadcrumb">
+        <Link href="/agent/clients" aria-label={content.back}>
+          <span aria-hidden="true">← </span>My Clients
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link href={clientUrl} aria-label={ui.backToClient}>
+          {p.display_name}
+        </Link>
+      </nav>
+      <div className="page-heading actions">
+        <div>
+          <h1>{p.display_name}</h1>
+          <div className="actions">
+            <p>
+              {ui.requestNumber}
+              {r.request_number}
+            </p>
+            <span className="badge">{requestStatuses[r.status]}</span>
+          </div>
+        </div>
+        <RequestActions request={r} />
       </div>
       {r.changes_pending_review && <p role="status">{content.pendingReview}</p>}
-      <section className="card">
-        <p>
-          {ui.travelPeriod}
-          {timingText(r.travel_timing_type, r.travel_timing_details)}
-        </p>
-        <p>
-          {ui.travellers2}
-          {travellerText(r.traveller_count_category)}
-        </p>
-        {r.message && (
-          <>
-            <h2>{ui.yourMessage}</h2>
-            <p className="preserve">{r.message}</p>
-          </>
-        )}
-        <p>
-          {ui.contact}
-          {contactText(r.contact_method)} {r.contact_phone}
-        </p>
-        <small>
-          {ui.sent}
-          {new Date(r.created_at).toLocaleString("en-GB")}
-        </small>
-      </section>
-      <RequestActions request={r} />
-      <section>
-        <h2>{ui.submittedPreferences}</h2>
-        <p className="preserve">{description}</p>
+      <section className="stack" aria-labelledby="travel-request-heading">
+        <div>
+          <h2 id="travel-request-heading">Travel Request</h2>
+          <p className="muted">
+            Sent to us on{" "}
+            <time dateTime={r.created_at}>
+              {new Date(r.created_at).toLocaleString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: "Europe/Zurich",
+              })}
+            </time>
+          </p>
+        </div>
+        <div className="table-wrap card">
+          <table aria-labelledby="travel-request-heading">
+            <tbody>
+              <tr>
+                <th scope="row">Travel period</th>
+                <td>
+                  {timingText(r.travel_timing_type, r.travel_timing_details)}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Travellers</th>
+                <td>{travellerText(r.traveller_count_category)}</td>
+              </tr>
+              <tr>
+                <th scope="row">Preferred contact</th>
+                <td>
+                  {contactText(r.contact_method)} {r.contact_phone}
+                </td>
+              </tr>
+              {r.message && (
+                <tr>
+                  <th scope="row">{ui.yourMessage}</th>
+                  <td className="preserve">{r.message}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
       <RequestHistory
+        framed
         updates={data as RequestUpdate[]}
         reviewedAt={r.last_reviewed_at}
       />

@@ -4,16 +4,22 @@ import { updateLines } from "../services/presentation";
 export function RequestHistory({
   updates,
   reviewedAt,
+  framed = false,
 }: {
   updates: RequestUpdate[];
   reviewedAt?: string | null;
+  framed?: boolean;
 }) {
   return (
-    <section>
+    <section
+      className={framed ? "card stack" : undefined}
+      aria-label={ui.updateHistory}
+    >
       <h2>{ui.updateHistory}</h2>
+      {framed && <p className="muted">Your notes and updates from us.</p>}
       {updates.length ? (
         updates.map((u) => (
-          <article className="card" key={u.id}>
+          <article className={framed ? undefined : "card"} key={u.id}>
             <p>
               <strong>
                 {u.update_type === "note_added"

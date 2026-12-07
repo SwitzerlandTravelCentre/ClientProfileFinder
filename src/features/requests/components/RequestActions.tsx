@@ -30,11 +30,11 @@ export function RequestActions({ request: r }: { request: ClientRequest }) {
     <section className="stack">
       {!mode && (
         <div className="actions">
-          <button onClick={() => open("update")}>
-            {content.updateRequest}
-          </button>
           <button className="secondary" onClick={() => open("note")}>
             {content.addNote}
+          </button>
+          <button onClick={() => open("update")}>
+            {content.updateRequest}
           </button>
         </div>
       )}

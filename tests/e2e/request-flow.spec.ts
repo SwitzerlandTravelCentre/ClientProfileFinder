@@ -210,7 +210,9 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     page.getByRole("heading", { name: "Update History", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("No updates yet.", { exact: true }),
+    page
+      .getByRole("region", { name: "Update History" })
+      .filter({ has: page.getByText("No updates yet.", { exact: true }) }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Back to Client", exact: true }),
@@ -225,8 +227,14 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     .fill("A later master-profile description.");
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page).toHaveURL(clientUrl);
-  await page.goto(requestUrl);
+  await page.goto(requestUrl + "?sent=1");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Your Client's Preferences" })
+    .click();
   await expect(page.getByText(fullDescription, { exact: true })).toBeVisible();
+  await page.goto(requestUrl);
+  await expect(page.getByText(fullDescription, { exact: true })).toHaveCount(0);
   await expect(
     page.getByText("A later master-profile description.", { exact: true }),
   ).toHaveCount(0);
@@ -454,10 +462,23 @@ test("unknown timing, multiple requests and a new client keep the overview simpl
     .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Client 1");
   await expect(
-    page.getByText("Travel period: Not sure yet", { exact: true }),
+    page
+      .getByRole("row")
+      .filter({
+        has: page.getByRole("rowheader", {
+          name: "Travel period",
+          exact: true,
+        }),
+      })
+      .getByRole("cell", { name: "Not sure yet", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Travellers: Not sure yet", { exact: true }),
+    page
+      .getByRole("row")
+      .filter({
+        has: page.getByRole("rowheader", { name: "Travellers", exact: true }),
+      })
+      .getByRole("cell", { name: "Not sure yet", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("No updates yet.", { exact: true }),
