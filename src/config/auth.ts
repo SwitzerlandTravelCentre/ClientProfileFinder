@@ -2,3 +2,9 @@
 export const emailOtpLength = 8;
 export const emailOtpPattern = `[0-9]{${emailOtpLength}}`;
 export const resendCooldownSeconds = 60;
+export const logoutStateEvent = "stc:logout-state";
+
+export type SessionStatus = {
+  remainingMs: number;
+  canExtend: boolean;
+};

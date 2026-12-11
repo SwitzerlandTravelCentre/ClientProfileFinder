@@ -6,10 +6,10 @@ const agentA = "11111111-1111-4111-8111-111111111111",
   agentB = "22222222-2222-4222-8222-222222222222",
   staff = "33333333-3333-4333-8333-333333333333";
 let profile: string, otherProfile: string, request: string;
-async function as(user: string, aal = "aal1") {
+async function as(user: string, aal = "aal1", sessionId = user) {
   await db.exec("reset role");
   await db.query("select set_config('request.jwt.claims',$1,false)", [
-    JSON.stringify({ sub: user, aal }),
+    JSON.stringify({ sub: user, aal, session_id: sessionId }),
   ]);
   await db.exec("set role authenticated");
 }
@@ -49,6 +49,7 @@ beforeAll(async () => {
   await db.exec(`
 create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz not null);
 create function auth.uid() returns uuid language sql stable as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
 create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}')$$;
 grant usage on schema public,auth to authenticated,anon,service_role;grant execute on all functions in schema auth to authenticated,anon,service_role;
@@ -60,6 +61,7 @@ grant usage on schema public,auth to authenticated,anon,service_role;grant execu
       id,
       id === staff ? "clemens.bartlome@stc.ch" : id + "@example.test",
     ]);
+  await db.exec("insert into auth.sessions select id,id,now() from auth.users");
   await db.query(
     "insert into public.staff_users(auth_user_id,role) values($1,'admin')",
     [staff],
@@ -71,6 +73,53 @@ grant usage on schema public,auth to authenticated,anon,service_role;grant execu
 afterAll(async () => {
   await db.close();
 });
+
+it("enforces idle and absolute timeouts on agent and Sales data", async () => {
+  const idle = crypto.randomUUID();
+  const absolute = crypto.randomUUID();
+  await db.exec("reset role");
+  await db.query(
+    "insert into auth.sessions values ($1,$2,now() - interval '29 minutes'), ($3,$4,now() - interval '8 hours')",
+    [idle, agentB, absolute, staff],
+  );
+
+  const remaining = async (recordActivity = false) =>
+    Number(
+      (
+        await db.query<{ ms: number }>(
+        "select (public.app_session_status($1)->>'remainingMs')::int ms",
+          [recordActivity],
+        )
+      ).rows[0].ms,
+    );
+
+  await as(agentB, "aal1", idle);
+  expect(await remaining()).toBeLessThanOrEqual(60_000);
+  expect(await remaining(true)).toBeGreaterThan(1_790_000);
+  await db.exec("reset role");
+  await db.query(
+    "update public.app_session_activity set last_activity_at=now() - interval '30 minutes' where session_id=$1",
+    [idle],
+  );
+  await as(agentB, "aal1", idle);
+  expect(await remaining(true)).toBe(0);
+  expect(
+    (await db.query("select id from public.client_profiles")).rows,
+  ).toEqual([]);
+  await expect(command("create", create())).rejects.toThrow("Session expired");
+
+  await db.exec("reset role");
+  await db.query("insert into public.app_session_activity values ($1,now())", [
+    absolute,
+  ]);
+  await as(staff, "aal2", absolute);
+  expect(await remaining(true)).toBe(0);
+  await expect(db.query("select public.sales_data()")).rejects.toThrow(
+    "Staff MFA required",
+  );
+  await as(agentA);
+});
+
 describe("PostgreSQL ownership, atomicity and lifecycle", () => {
   it("creates seven profiles under one account and exactly seven opportunities", async () => {
     const ids = [];
@@ -702,6 +751,7 @@ describe("Code review regressions", () => {
         auth,
         auth + "@example.test",
       ]);
+      await db.query("insert into auth.sessions values($1,$1,now())", [auth]);
       await as(auth);
       const client = await command("create", create());
       const requestId = await command("request", requestPayload(client));

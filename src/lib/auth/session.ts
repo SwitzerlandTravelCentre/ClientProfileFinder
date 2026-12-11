@@ -1,14 +1,36 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { configured, database } from "@/lib/database/server";
-export async function session() {
-  if (!configured()) return null;
-  const db = await database();
+import type { SessionStatus } from "@/config/auth";
+
+export async function sessionStatus(
+  db: Awaited<ReturnType<typeof database>>,
+  recordActivity = false,
+): Promise<SessionStatus> {
+  const { data, error } = await db.rpc("app_session_status", {
+    record_activity: recordActivity,
+  });
+  if (
+    error ||
+    typeof data?.remainingMs !== "number" ||
+    typeof data.canExtend !== "boolean"
+  ) {
+    throw new Error("Unable to check the session.");
+  }
+  return data;
+}
+
+export async function activeUser(db: Awaited<ReturnType<typeof database>>) {
   const {
     data: { user },
   } = await db.auth.getUser();
+  if (!user || (await sessionStatus(db)).remainingMs === 0) return null;
   return user;
 }
+export const session = cache(async () =>
+  configured() ? activeUser(await database()) : null,
+);
 export async function requireAgent() {
   const user = await session();
   if (!user) redirect("/auth");

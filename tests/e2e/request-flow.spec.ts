@@ -1,28 +1,105 @@
-import { test, expect } from "@playwright/test";
+import {
+  test,
+  expect,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
 test.skip(
   process.env.FLOW_FIXTURE !== "1",
   "Local PGlite/Auth fixture only; not a hosted authentication test.",
 );
+async function login(page: Page, request: APIRequestContext, mail: string) {
+  await page.getByLabel("Your email").fill(mail);
+  await page
+    .getByRole("button", { name: "Send Login Code", exact: true })
+    .click();
+  await expect(page.getByLabel("Login code", { exact: true })).toBeVisible();
+  const response = await request.get(
+    "http://127.0.0.1:54329/_test/code?email=" + encodeURIComponent(mail),
+  );
+  await page
+    .getByLabel("Login code", { exact: true })
+    .fill((await response.json()).code);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+}
+
+for (const role of ["agent", "staff"] as const) {
+  test(`${role} gets a session warning and is redirected when the session expires`, async ({
+    page,
+    request,
+  }) => {
+    const staff = role === "staff";
+    const email = staff
+      ? "markus.kohli@stc.ch"
+      : `timeout-${crypto.randomUUID()}@example.test`;
+    const workspace = staff ? "/sales" : "/agent/clients";
+    if (staff) {
+      const created = await request.post("http://127.0.0.1:54329/_test/staff", {
+        data: { email },
+      });
+      expect(created.ok()).toBe(true);
+    }
+    await page.goto(staff ? "/auth?next=/sales" : "/auth");
+    const initialStatus = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/auth/session" &&
+        response.request().method() === "GET" &&
+        response.ok(),
+    );
+    await login(page, request, email);
+    await expect(page).toHaveURL(new RegExp(`${workspace}$`));
+    await initialStatus;
+
+    async function setAge(ageSeconds: number, idleSeconds: number) {
+      const updated = await request.post(
+        "http://127.0.0.1:54329/_test/session-age",
+        {
+          data: { email, ageSeconds, idleSeconds },
+        },
+      );
+      expect(updated.ok()).toBe(true);
+    }
+
+    const warning = page
+      .getByRole("alert")
+      .filter({ hasText: "Your session will expire" });
+    await setAge(29 * 60, 29 * 60);
+    await page.reload();
+    await expect(warning).toBeVisible();
+    await page.getByRole("button", { name: "Stay signed in" }).click();
+    await expect(warning).toBeHidden();
+    expect((await page.request.get("/api/auth/session")).ok()).toBe(true);
+
+    await setAge(staff ? 8 * 3600 - 6 : 30 * 60 - 6, staff ? 0 : 30 * 60 - 6);
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await expect(warning).toBeVisible();
+    if (staff)
+      await expect(
+        page.getByRole("button", { name: "Stay signed in" }),
+      ).toHaveCount(0);
+    await expect(page).toHaveURL(
+      staff ? /\/auth\?expired=1&next=%2Fsales$/ : /\/auth\?expired=1$/,
+    );
+    await expect(
+      page.getByText("Your session expired. Please sign in again."),
+    ).toBeVisible();
+    const denied = await page.request.post(
+      staff ? "/api/sales" : "/api/agent",
+      {
+        headers: { Origin: new URL(page.url()).origin },
+        data: {},
+      },
+    );
+    expect(denied.status()).toBe(401);
+  });
+}
+
 test("save, review, submit, update, note, Sales review and closed-request controls", async ({
   page,
   request,
 }, testInfo) => {
   test.setTimeout(120000);
   const email = "agent-" + crypto.randomUUID() + "@example.test";
-  async function login(mail: string) {
-    await page.getByLabel("Your email").fill(mail);
-    await page
-      .getByRole("button", { name: "Send Login Code", exact: true })
-      .click();
-    await expect(page.getByLabel("Login code", { exact: true })).toBeVisible();
-    const response = await request.get(
-      "http://127.0.0.1:54329/_test/code?email=" + encodeURIComponent(mail),
-    );
-    await page
-      .getByLabel("Login code", { exact: true })
-      .fill((await response.json()).code);
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-  }
   async function headingLayout() {
     return page.locator("main h1").evaluate((heading) => {
       const frame = heading.closest(".page-heading")!.getBoundingClientRect();
@@ -41,7 +118,9 @@ test("save, review, submit, update, note, Sales review and closed-request contro
   await page.goto("/");
   const finderLayout = await headingLayout();
   const sliderIds = () =>
-    page.getByRole("slider").evaluateAll((inputs) => inputs.map((input) => input.id));
+    page
+      .getByRole("slider")
+      .evaluateAll((inputs) => inputs.map((input) => input.id));
   const featuredSliderIds = await sliderIds();
   await page.getByRole("button", { name: "More Preferences" }).click();
   const allSliderIds = await sliderIds();
@@ -53,7 +132,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     page.getByRole("slider", { name: "Hotel Style", exact: true }),
   ).toHaveAttribute("aria-valuetext", "Timeless Elegance");
   await page.getByRole("button", { name: "Save Client", exact: true }).click();
-  await login(email);
+  await login(page, request, email);
   await expect(page).toHaveURL(/\/agent\/clients\/[a-f0-9-]{36}$/);
   await expect(
     page.getByRole("heading", { name: "Client 1", exact: true }),
@@ -387,7 +466,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     .getByRole("link", { name: "STC Staff / Sales Login", exact: true })
     .click();
   await expect(page).toHaveURL(/\/auth\?next=\/sales$/);
-  await login(staffEmail);
+  await login(page, request, staffEmail);
   await expect(page).toHaveURL(/\/sales$/);
   await expect(
     page.getByRole("heading", { name: "Sales Overview", exact: true }),
@@ -456,7 +535,7 @@ test("save, review, submit, update, note, Sales review and closed-request contro
     page.getByRole("link", { name: "Log in", exact: true }),
   ).toBeVisible();
   await page.goto("/auth");
-  await login(email);
+  await login(page, request, email);
   await expect(page).toHaveURL(/\/agent\/clients$/);
   await expect(
     page.getByRole("heading", { name: "My Clients", exact: true }),

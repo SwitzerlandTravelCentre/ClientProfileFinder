@@ -7,6 +7,7 @@ import {
   verifyCaptcha,
 } from "@/lib/security/requests";
 import { emailOtpLength } from "@/config/auth";
+import { sessionStatus } from "@/lib/auth/session";
 const schema = z.object({
   action: z.enum(["send", "verify", "logout", "enroll", "mfa"]),
   email: z.email().max(254).optional(),
@@ -81,6 +82,8 @@ export async function POST(req: Request) {
       await db.auth.signOut();
       return NextResponse.json({ ok: true });
     }
+    if ((await sessionStatus(db)).remainingMs === 0)
+      return NextResponse.json({ error: "Please sign in." }, { status: 401 });
     const { data: allowed } = await db.rpc("can_access_staff");
     if (!allowed)
       return NextResponse.json(

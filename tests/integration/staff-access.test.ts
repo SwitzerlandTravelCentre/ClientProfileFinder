@@ -8,8 +8,17 @@ const legacy = "44444444-4444-4444-8444-444444444444";
 const agent = "55555555-5555-4555-8555-555555555555";
 async function as(id: string, aal = "aal2") {
   await db.exec("reset role");
+  await db.query(
+    "insert into auth.sessions values($1,$1,now()) on conflict do nothing",
+    [id],
+  );
   await db.query("select set_config('request.jwt.claims',$1,false)", [
-    JSON.stringify({ sub: id, aal, email: "clemens.bartlome@stc.ch" }),
+    JSON.stringify({
+      sub: id,
+      aal,
+      session_id: id,
+      email: "clemens.bartlome@stc.ch",
+    }),
   ]);
   await db.exec("set role authenticated");
 }
@@ -27,6 +36,7 @@ beforeAll(async () => {
     create role anon;create role authenticated;create role service_role bypassrls;
     create schema auth;
     create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+    create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz not null);
     create function auth.uid() returns uuid language sql stable as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
     create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}')$$;
     grant usage on schema public,auth to authenticated,anon,service_role;
