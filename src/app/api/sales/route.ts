@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { database } from "@/lib/database/server";
+import { activeUser } from "@/lib/auth/session";
 import { assertOrigin, rateLimit } from "@/lib/security/requests";
 const schema = z
   .object({
@@ -26,9 +27,7 @@ export async function POST(req: Request) {
   try {
     assertOrigin(req);
     const db = await database();
-    const {
-      data: { user },
-    } = await db.auth.getUser();
+    const user = await activeUser(db);
     if (!user)
       return NextResponse.json({ error: "Please sign in." }, { status: 401 });
     const { data: allowed } = await db.rpc("is_staff");

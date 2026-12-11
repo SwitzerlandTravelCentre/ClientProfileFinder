@@ -8,6 +8,7 @@ import { PGlite } from "@electric-sql/pglite";
 const db = new PGlite();
 await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz not null);
 create function auth.uid() returns uuid language sql stable as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
 create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}')$$;
 grant usage on schema public,auth to authenticated,anon,service_role;grant execute on all functions in schema auth to authenticated,anon,service_role;`);
@@ -16,9 +17,10 @@ for (const file of readdirSync("supabase/migrations").sort())
 const users = new Map(),
   codes = new Map();
 const secret = randomUUID();
-function token(user) {
+function token(user, sessionId) {
   const payload = {
     sub: user.id,
+    session_id: sessionId,
     email: user.email,
     role: "authenticated",
     aud: "authenticated",
@@ -48,10 +50,10 @@ function claims(bearer) {
     return null;
   return JSON.parse(Buffer.from(body, "base64url").toString());
 }
-function session(user) {
+function session(user, sessionId) {
   return {
-    access_token: token(user),
-    refresh_token: token(user),
+    access_token: token(user, sessionId),
+    refresh_token: token(user, sessionId),
     expires_in: 3600,
     expires_at: Math.floor(Date.now() / 1000) + 3600,
     token_type: "bearer",
@@ -80,6 +82,20 @@ async function handle(req, res) {
     if (url.pathname === "/health") return send({ ok: true });
     if (url.pathname === "/_test/code")
       return send({ code: codes.get(url.searchParams.get("email")) });
+    if (url.pathname === "/_test/session-age" && req.method === "POST") {
+      const user = users.get(body.email);
+      if (!user) return send({ error: "Unknown test user" }, 404);
+      await db.exec("reset role");
+      await db.query(
+        "update auth.sessions set created_at=now() - make_interval(secs => $2) where user_id=$1",
+        [user.id, body.ageSeconds],
+      );
+      await db.query(
+        "insert into public.app_session_activity select id, now() - make_interval(secs => $2) from auth.sessions where user_id=$1 on conflict (session_id) do update set last_activity_at=excluded.last_activity_at",
+        [user.id, body.idleSeconds],
+      );
+      return send({ ok: true });
+    }
     if (url.pathname === "/_test/staff") {
       await db.exec("reset role");
       const email = body.email;
@@ -130,17 +146,38 @@ async function handle(req, res) {
           body.email,
         ]);
       }
-      return send(session(user));
+      const sessionId = randomUUID();
+      await db.exec("reset role");
+      await db.query("insert into auth.sessions values($1,$2,now())", [
+        sessionId,
+        user.id,
+      ]);
+      return send(session(user, sessionId));
     }
     if (url.pathname === "/auth/v1/user") {
       const user = [...users.values()].find((u) => u.id === jwt?.sub);
       return send(user ?? { msg: "No user" }, user ? 200 : 401);
     }
-    if (url.pathname === "/auth/v1/logout") return send({});
+    if (url.pathname === "/auth/v1/logout") {
+      await db.exec("reset role");
+      if (url.searchParams.get("scope") === "local") {
+        await db.query("delete from auth.sessions where id=$1", [
+          jwt?.session_id,
+        ]);
+      } else {
+        await db.query("delete from auth.sessions where user_id=$1", [
+          jwt?.sub,
+        ]);
+      }
+      return send({});
+    }
     if (url.pathname === "/auth/v1/token") {
       const c = claims(body.refresh_token);
       const u = [...users.values()].find((u) => u.id === c?.sub);
-      return send(u ? session(u) : { msg: "Expired" }, u ? 200 : 401);
+      return send(
+        u ? session(u, c.session_id) : { msg: "Expired" },
+        u ? 200 : 401,
+      );
     }
     await db.exec("reset role");
     await db.query("select set_config('request.jwt.claims',$1,false)", [
@@ -165,6 +202,7 @@ async function handle(req, res) {
           "sales_command",
           "sales_data",
           "consume_rate",
+          "app_session_status",
         ].includes(name)
       )
         throw new Error("Unsupported RPC");

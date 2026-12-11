@@ -5,6 +5,7 @@ import Link from "next/link";
 import "@/styles/globals.css";
 import { session } from "@/lib/auth/session";
 import { Logout } from "@/components/layout/Logout";
+import { SessionTimeout } from "@/features/auth/components/SessionTimeout";
 export const metadata: Metadata = {
   title: content.brand,
   description:
@@ -53,6 +54,7 @@ export default async function RootLayout({
           </nav>
         </header>
         <main id="main" className="page-container">
+          {user && <SessionTimeout />}
           {children}
         </main>
         <footer>
