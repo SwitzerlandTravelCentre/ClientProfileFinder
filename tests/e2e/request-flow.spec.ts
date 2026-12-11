@@ -40,8 +40,15 @@ for (const role of ["agent", "staff"] as const) {
       expect(created.ok()).toBe(true);
     }
     await page.goto(staff ? "/auth?next=/sales" : "/auth");
+    const initialStatus = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/auth/session" &&
+        response.request().method() === "GET" &&
+        response.ok(),
+    );
     await login(page, request, email);
     await expect(page).toHaveURL(new RegExp(`${workspace}$`));
+    await initialStatus;
 
     async function setAge(ageSeconds: number, idleSeconds: number) {
       const updated = await request.post(
@@ -63,7 +70,7 @@ for (const role of ["agent", "staff"] as const) {
     await expect(warning).toBeHidden();
     expect((await page.request.get("/api/auth/session")).ok()).toBe(true);
 
-    await setAge(staff ? 8 * 3600 - 3 : 30 * 60 - 3, staff ? 0 : 30 * 60 - 3);
+    await setAge(staff ? 8 * 3600 - 6 : 30 * 60 - 6, staff ? 0 : 30 * 60 - 6);
     await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
     await expect(warning).toBeVisible();
     if (staff)

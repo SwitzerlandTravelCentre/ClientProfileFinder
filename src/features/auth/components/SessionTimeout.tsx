@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { SessionStatus } from "@/config/auth";
+import { logoutStateEvent, type SessionStatus } from "@/config/auth";
 
 const warningMs = 2 * 60 * 1000;
 const activityIntervalMs = 5_000;
@@ -20,6 +20,7 @@ export function SessionTimeout() {
     let statusTimer: ReturnType<typeof setTimeout>;
     let activityTimer: ReturnType<typeof setTimeout> | undefined;
     let navigating = false;
+    let signingOut = false;
     let pending = false;
     let queuedActivity = false;
 
@@ -37,7 +38,7 @@ export function SessionTimeout() {
     }
 
     async function sync(recordActivity = false) {
-      if (controller.signal.aborted || navigating) return;
+      if (controller.signal.aborted || navigating || signingOut) return;
       if (pending) {
         queuedActivity ||= recordActivity;
         return;
@@ -54,6 +55,7 @@ export function SessionTimeout() {
             AbortSignal.timeout(8_000),
           ]),
         });
+        if (signingOut) return;
         if (response.status === 401) {
           expire();
           return;
@@ -73,7 +75,7 @@ export function SessionTimeout() {
           ),
         );
       } catch {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || signingOut) return;
         const remaining = deadline - Date.now();
         if (deadline && remaining <= 0) {
           expire();
@@ -102,6 +104,11 @@ export function SessionTimeout() {
       if (document.visibilityState === "visible") void sync();
     }
 
+    function handleLogout(event: Event) {
+      signingOut = (event as CustomEvent<boolean>).detail;
+      if (!signingOut) schedule(0);
+    }
+
     continueSession.current = () => {
       clearTimeout(activityTimer);
       void sync(true);
@@ -109,6 +116,7 @@ export function SessionTimeout() {
     for (const event of activityEvents)
       window.addEventListener(event, activity, { passive: true });
     window.addEventListener("pageshow", checkVisible);
+    window.addEventListener(logoutStateEvent, handleLogout);
     document.addEventListener("visibilitychange", checkVisible);
     void sync();
 
@@ -120,6 +128,7 @@ export function SessionTimeout() {
       for (const event of activityEvents)
         window.removeEventListener(event, activity);
       window.removeEventListener("pageshow", checkVisible);
+      window.removeEventListener(logoutStateEvent, handleLogout);
       document.removeEventListener("visibilitychange", checkVisible);
     };
   }, []);
